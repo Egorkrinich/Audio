@@ -1,0 +1,37 @@
+<?php
+function checkUploadError(?array $file): array {
+    $response = ['success' => true];
+
+    if (!isset($file) || empty($file) || !isset($file['error'])) {
+        $response['success'] = false;
+        $response['message'] = 'The file was not uploaded';
+        return $response;
+    }
+    if ($file['error'] === UPLOAD_ERR_OK) {
+        return $response;
+    }
+
+    if ($file['error'] > 0) {
+        $response['success'] = false;
+        switch ($file['error']) {
+            case UPLOAD_ERR_INI_SIZE:
+            case UPLOAD_ERR_FORM_SIZE:
+                $response['message'] = 'The uploaded file exceeds max file size';
+            break;
+            case UPLOAD_ERR_PARTIAL:
+                $response['message'] = 'The file uploaded partially';
+            break;
+            case UPLOAD_ERR_NO_FILE:
+                $response['message'] = 'The file was not uploaded';
+            break;
+            case UPLOAD_ERR_EXTENSION:
+            case UPLOAD_ERR_NO_TMP_DIR:
+                $response['message'] = 'Server error';
+            break;
+            case UPLOAD_ERR_CANT_WRITE:
+                $response['message'] = 'Failed to write file';
+            break;
+        }
+    }
+    return $response;
+}

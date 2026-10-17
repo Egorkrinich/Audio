@@ -1,0 +1,9 @@
+# config.php
+
+uploads/tracks/*
+uploads/thumbs/*
+uploads/avatars/*
+
+!uploads/tracks/.gitkeep
+!uploads/thumbs/.gitkeep
+!uploads/avatars/.gitkeep

@@ -1,0 +1,27 @@
+.publish {
+    background: var(--bg-second);
+}
+.publish {
+    &__header {
+        padding: 10px 15px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid var(--border-first);
+    }
+}
+.up-track {
+    align-items: stretch;
+
+    &__thumb {
+        max-width: 250px;
+        aspect-ratio: 1;
+        border-radius: var(--radius-first);
+        overflow: hidden;
+    }
+    &__fields:nth-child(2) {
+        gap: var(--gap-first);
+    }
+    [data-upload-el="audio"] {
+        display: none;
+        margin-top: var(--margin-first);
+    }
+}

@@ -1,0 +1,41 @@
+.header {
+    position: fixed;
+
+    top: 0;
+    left: var(--sidebar-full-width);
+    right: 0;
+    height: var(--header-height);
+
+    padding-inline: var(--padding-first);
+    border-radius: 0 0 var(--radius-first) var(--radius-first);
+    
+    background: var(--bg-first);
+    color: var(--text-first);
+    fill: var(--text-first);
+    font-size: 1em;
+
+    z-index: var(--over-content);
+
+    &__search {
+        max-width: 300px;
+        width: 100%;
+        gap: var(--gap-first); 
+    }
+    &__search-input {
+        border-radius: 20px;
+        width: 100%;
+    }
+    &__search-btn {
+        flex-shrink: 0;
+        padding: 2px;
+        width: 30px;
+        height: 30px;
+    }
+
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+
+        background: color-mix(in srgb, var(--bg-first) 80%, transparent);
+    }
+}
