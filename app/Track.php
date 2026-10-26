@@ -74,6 +74,189 @@ class Track extends Database {
             return ['success' => false, 'message' => 'Unexpected error'];
         }
     }
+    public function editTrack(string $id, array $data, array $details): array {
+        $props = [];
+
+        try {
+        $response = ['success' => false, 'updated' => [], 'warnings' => []];
+
+        $params = [];
+        foreach ($data as $key => $value) {
+            switch ($key) {
+                case 'thumb':
+                    $ext = $this->getMimeExt($value, 'image');
+                    if (!$ext['success']) {
+                        $response['warnings']['thumb'] = $ext['message'];
+                        break;
+                    }
+                    $ext = $ext['ext'];
+
+                    $dir = __DIR__ . '/../uploads/thumbs/';
+
+                    $oldThumb = $details['thumb'];
+
+                    $oldExt = pathinfo($oldThumb, PATHINFO_EXTENSION);
+
+                    $newFilename = $id . '.' . $ext;
+
+                    $newThumbPath = $dir . $newFilename;
+                    $oldThumbPath = __DIR__ . '/../' . $oldThumb;
+
+                    if (!empty($oldThumb) && ($oldExt === $ext)) {
+                        if (!move_uploaded_file($value['tmp_name'], $newThumbPath . '.temp')) {
+                            $this->removeFile($newThumbPath . '.temp');
+                            $response['warnings']['thumb'] = 'Failed update thumb';
+                            break;
+                        }
+                        $result = $this->AtomicFileReplace($oldThumbPath, $newThumbPath);
+                        if ($result) {
+                            $response['success']   = true;
+                            $response['updated'][] = 'thumb';
+                        }
+                        break;
+                    }
+                    // old, new, temp and bakup thumb paths
+                    $props['thumb']['oFilePath'] = $oldThumbPath;
+                    $props['thumb']['nFilePath'] = $newThumbPath;
+                    
+                    if (move_uploaded_file($value['tmp_name'], $newThumbPath . '.temp')) {
+                        $params['thumb'] = 'uploads/thumbs/' . $newFilename;
+                    } else {
+                        $response['warnings']['thumb'] = 'Failed update thumb';
+                    }
+                break;
+                default:
+                    $allowed_fields = ['title', 'artist'];
+                    if (in_array($key, $allowed_fields)) {
+                        $params[$key] = $value;
+                    }
+                break;
+            }
+        }
+
+        $this->pdo->beginTransaction();
+
+        if (!empty($params)) {
+            $paramsString = implode(',', array_map( 
+            function($k) { return "{$k} = :{$k}"; },
+            array_keys($params)));
+
+            $updateQuery = "UPDATE tracks SET " 
+            . $paramsString . 
+            " WHERE id = :id";
+            
+            $upd = $this->pdo->prepare($updateQuery);
+            
+            $response['updated'] = array_merge($response['updated'], array_keys($params));
+            
+            $params['id'] = $id;
+            $upd->execute($params);
+            if ($upd->rowCount() > 0) {
+                $response['success'] = true;
+            }
+
+            if (isset($params['thumb'])) {
+                $oldThumb = $details['thumb'];
+
+                if ($oldThumb) {
+                    $thumb = $props['thumb'];
+
+                    $result = $this->AtomicFileReplace($thumb['oFilePath'], $thumb['nFilePath']);
+
+                    if (!$result) {
+                        $this->pdo->rollBack();
+                        $response['updated']  = [];
+                        $response['warnings'] = [];
+
+                        $response['success'] = false;
+                        $response['message'] = 'Failed update thumb';
+                        
+                        return $response;
+                    }
+                }
+            }
+        }
+
+        $this->pdo->commit();
+        return $response;
+        } catch (PDOException $e) {
+            $this->pdo->rollBack();
+            if (isset($props['thumb'])) {
+                $this->removeFile($props['thumb']['nFilePath'] . '.temp');
+                $this->removeFile($props['thumb']['oFilePath'] . '.bak');
+            }
+            return ['success' => false, 'message' => 'Unexpected error'];
+        } 
+        catch (Exception $e) {
+            $this->pdo->rollBack();
+            if (isset($props['thumb'])) {
+                $this->removeFile($props['thumb']['nFilePath'] . '.temp');
+                $this->removeFile($props['thumb']['oFilePath'] . '.bak');
+            }
+            return ['success' => false, 'message' => 'Unexpected error'];
+        }
+    }
+    public function deleteTrack(string $id): array {
+        try {
+            $select = $this->pdo->prepare('SELECT id, audio, thumb 
+            FROM tracks WHERE id = :id');
+            $select->execute(['id' => $id]);
+
+            $details = $select->fetch(PDO::FETCH_ASSOC);
+
+            if (empty($details)) {
+                return [
+                    'success' => false, 
+                    'message' => 'Track not found'
+                ];
+            }
+
+            $this->pdo->beginTransaction();
+
+            $delete = $this->pdo->prepare('DELETE FROM tracks WHERE id = :id');
+            $delete->execute(['id' => $details['id']]);
+
+            if ($delete->rowCount() !== 1) {
+                $this->pdo->rollBack();
+                return [
+                    'success' => false, 
+                    'message' => 'Failed to delete track'
+                ];
+            }
+            
+            foreach ([$details['thumb'], $details['audio']] as $file) {
+                $path = __DIR__ . '/../' . $file;
+                $delPath = $path . '.del';
+
+                if ($this->renameFile($path, $delPath)) {
+                    $this->removeFile($delPath);
+                } else {
+                    $this->pdo->rollBack();
+                    return [
+                        'success' => true, 
+                        'message' => 'Failed to delete track files'
+                    ];
+                }
+                // For Cron delete .del files
+                // if (!$this->renameFile($path, $delPath)) {
+                //     $this->pdo->rollBack();
+                //     $warnings[] = ['Failed to delete track files'];
+                // }
+            }
+
+            
+            
+            $this->pdo->commit();
+            return [
+                'success' => true, 
+                'message' => 'Track deleted successful'
+            ];
+        } catch (PDOException $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            return ['success' => false, 'message' => 'Unexpected error'];
+        }
+    }
+
     public function getTracks(): array {
         try {
         $query = "SELECT id, thumb, title, artist 
@@ -88,11 +271,25 @@ class Track extends Database {
             return ['success' => false, 'message' => 'Unexpected error'];
         }
     }
-    public function getTrack(string $id): array|bool {
+    public function getTrack(string $id, array $params = []): array|bool {
         try {
         if (empty($id)) return false;
+        if (empty($params)) $params[] = 'default';
 
-        $query = "SELECT * FROM tracks WHERE id = :id";
+
+        $rows = [];
+        foreach ($params as $param) {
+            switch ($param) {
+                case 'default':
+                    $rows[] = "id, thumb, audio, title, artist, plays, duration";
+                break;
+                default:
+                    $rows[] = $param;
+                break;
+            }
+        }
+
+        $query = "SELECT " . implode(', ', $rows) . " FROM tracks WHERE id = :id";
 
         $res = $this->pdo->prepare($query);
 
@@ -103,5 +300,37 @@ class Track extends Database {
         } catch (PDOException $e) {
             return false;
         } 
+    }
+
+
+
+    private function removeFile(string $path): bool {
+        if (file_exists($path) && is_file($path)) {
+            $result = @unlink($path);
+            return $result;
+        } 
+        return false;
+    }
+    private function renameFile(string $old, string $new): bool {
+        if (file_exists($old) && is_file($old)) {
+            $result = rename($old, $new);
+            return $result;
+        }
+        return false;
+    }
+    private function AtomicFileReplace(string $oldPath, string $newPath) {
+        if (empty($oldPath) || empty($newPath)) return false;
+        
+        $bakPath = $oldPath . '.bak';
+        $tempPath = $newPath . '.temp';
+
+        $this->renameFile($oldPath, $bakPath);
+        $result = $this->renameFile($tempPath, $newPath);
+        if (!$result) {
+            $this->renameFile($bakPath, $oldPath);
+            return false;
+        }
+        $this->removeFile($bakPath); 
+        return true;
     }
 }

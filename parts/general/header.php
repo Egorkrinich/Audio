@@ -31,6 +31,8 @@
 </head>
 <body>
     <div id="overlay"></div>
+    <div id="context-menu"></div>
+    <div id="toast" class="toast f-column"></div>
     <?php 
         require_once 'sidebar.php';
         require_once 'sticky-player.php';

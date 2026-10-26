@@ -1,64 +1,170 @@
 export class Publish {
-    filesURL = {
-        thumb: null,
-        track: null
+    API = {
+        add:    'addTrack',
+        edit:   'editTrack',
+        delete: 'deleteTrack',
+        get:    'getTrack',
+    }
+    attributes = {
+        thumb:  'data-publish="thumb"',
+        track:  'data-publish="track"',
+        delete: 'data-publish="delete"'
     }
     handlers = {
         onChange: (e) => {
             const inp = e.target
-            if (inp.name !== "thumb" && inp.name !== "track") return
+            if (!['thumb', 'track'].includes(inp.name)) return
             const files = inp.files
-            if (files.length > 0) {
-                const file = files[0]
-                this.filesURL[inp.name] = URL.createObjectURL(file)
-                
-                switch (inp.name) {
-                    case 'thumb':
-                        const thumb = this.trackForm
-                        .querySelector('[data-upload-el="thumb"]')
-                        thumb.src = this.filesURL['thumb']
-                    break;
-                    case 'track':
-                        const audio = this.trackForm
-                        .querySelector('[data-upload-el="audio"]');
-                        audio.src = this.filesURL['track'];
-                        audio.style.display = 'block';
-                    break;
-                }
+            if (files.length <= 0) return
+            
+            const file = files[0]
+             
+            const { form, data, els } = inp.form === this.edit.form ? 
+            this.edit : this.upload
+            
+            if (data[inp.name]) {
+                URL.revokeObjectURL(data[inp.name])
+                data[inp.name] = null
             }
+            data[inp.name] = URL.createObjectURL(file)
+            
+            switch (inp.name) {
+                case 'thumb':
+                    if (!els['thumb']) {
+                        els.thumb = form.querySelector(`[${this.attributes.thumb}]`)
+                    }
+                    if (!els['thumb']) return
+                    els.thumb.src = data['thumb']
+                break;
+                case 'track':
+                    if (!els['track']) {
+                        els.track = form.querySelector(`[${this.attributes.track}]`)
+                    }
+                    if (!els['track']) return
+                    els.track.src = data['track'];
+                    els.track.style.display = 'block';
+                break;
+            }
+            
         },
-        onSubmit: (e) => {
+        onSubmitUpload: async (e) => {
             e.preventDefault()
-            const data = new FormData(this.trackForm)
+            const data = new FormData(this.upload.form)
 
-            this.collectUpload(data)
+            const duration = await this.getMediaDuration();
+            data.append('duration', duration)
+
+            this.sendData(data, this.API.add)
+        },
+        onSubmitEdit: (e) => {
+            e.preventDefault()
+
+            const editData = new FormData();
+            const { form } = this.edit;
+
+            ['title', 'artist'].forEach((key) => {
+                const value = form.elements[key].value;
+                if (value !== form.elements[key].defaultValue) {
+                    editData.append(key, value)
+                }
+            })
+            const files = this.edit.form.thumb.files
+            if (files.length > 0) editData.append('thumb', files[0])
+
+            const isFormEmpty = editData.keys().next().done
+            if (!isFormEmpty) {
+                editData.append('id', this.edit.data.id)
+                this.sendData(editData, this.API.edit)
+            }
+        },  
+        onDeleteEdit: (e) => {
+            const button = e.target.closest('[data-publish="delete"]')
+            if (!button) return
+            e.preventDefault()
+            if (confirm('Are you sure?')) {
+                const data = new FormData()
+                data.append('id', this.edit.data.id)
+                this.sendData(data, this.API.delete)
+            }
+
         }
     }
     constructor() {
-        this.trackForm = null
+        this.upload = {
+            form: null,
+            data: {},
+            els: {}
+        }
+        this.edit = {
+            form: null,
+            data: {},
+            els: {}
+        }
+
+        this.status = {
+            currentForm: null,
+            isInited: false,
+        }
     }
     initListeners() {
-        this.trackForm.addEventListener('change', (e) => {
-            this.handlers.onChange(e)
-        })
-        this.trackForm.addEventListener('submit', (e) => {
-            this.handlers.onSubmit(e)
-        })
-    }
-    async collectUpload(data) {
-        const duration = await this.getMediaDuration();
-        data.append('duration', duration)
+        // -- Upload form --
+        this.upload.form.addEventListener('change', this.handlers.onChange)
+        this.upload.form.addEventListener('submit', this.handlers.onSubmitUpload)
+        // -- Edit form --
+        this.edit.form.addEventListener('change', this.handlers.onChange)
+        this.edit.form.addEventListener('submit', this.handlers.onSubmitEdit)
+        this.edit.form.addEventListener('click', this.handlers.onDeleteEdit)
 
-        this.sendData(data)
+        // -- Global listeners --
+        if (this.status.isInited) return
+
+        window.addEventListener('initEditForm', (e) => {
+            this.edit.data.id = e.detail.id
+            this.initEditForm()
+        })
+        
+        this.status.isInited = true
     }
-    sendData(data) {
-        fetch('API/Tracks/addTrack', {
+    
+    sendData(data, API) {
+        fetch(`API/Tracks/${API}`, {
             method: "POST",
             body: data
         })
         .then((res) => res.json())
         .then((res) => {
             console.log(res)
+            window.dispatchEvent(new CustomEvent('toast', {
+                detail: res
+            }))
+        })
+    }
+
+    initEditForm() {
+        fetch(`${BASE_URL}API/Tracks/${this.API.get}?id=${this.edit.data.id}`)
+        .then((res) => res.json())
+        .then((track) => {
+            const { form, data, els } = this.edit;
+
+            ['title', 'artist'].forEach(key => {
+                form.elements[key].value = track[key]
+                form.elements[key].defaultValue = track[key]
+            });
+            form.elements.thumb.value = ''
+            data.isThumbChanged = false
+
+            if (!els.thumb) {
+                els.thumb = form.querySelector(`[${this.attributes.thumb}]`)
+            }
+            if (els.thumb) {
+                els.thumb.src = BASE_URL + track.thumb
+                els.thumb.alt = 'Current thumb'
+            }
+
+            if (data.thumb) {
+                URL.revokeObjectURL(data.thumb)
+                data.thumb = null
+            }
         })
     }
 
@@ -67,7 +173,7 @@ export class Publish {
             const audio = new Audio()
             audio.preload = 'metadata';
             audio.src = file ? URL.createObjectURL(file) :
-            this.filesURL['track']
+            this.upload.data.track
 
             audio.onloadedmetadata = () => {
                 if (file) URL.revokeObjectURL(audio.src)
@@ -77,22 +183,33 @@ export class Publish {
     }
 
     init() {
-        this.trackForm = document.getElementById(`upload-track`)
+        this.upload.form = document.getElementById(`publish-upload`)
+        this.edit.form   = document.getElementById(`publish-edit`)
         
         this.initListeners()
     }
     destroy() {
-        this.trackForm?.removeEventListener('change', this.handlers.onChange)
-        this.trackForm?.removeEventListener('submit', this.handlers.onSubmit)
+        // -- Upload form --
+        this.upload.form?.removeEventListener('change', this.handlers.onChange)
+        this.upload.form?.removeEventListener('submit', this.handlers.onSubmitUpload)
+        // -- Edit form --
+        this.edit.form?.removeEventListener('change', this.handlers.onChange);
+        this.edit.form?.removeEventListener('submit', this.handlers.onSubmitEdit)
+        this.edit.form?.removeEventListener('click', this.handlers.onDeleteEdit)
 
-        for (const key in this.filesURL) {
-            const url = this.filesURL[key];
+        Object.keys(this).forEach(key => {
+            const excludes = ['handlers', 'attributes', 'API', 'status']
+            if (excludes.includes(key)) return;
 
-            if (typeof url === 'string' && url.startsWith('blob:')) {
-                URL.revokeObjectURL(url)
-            }
-            this.filesURL[key] = null
-        }
-
+            this[key] = (() => {
+                switch (key) {
+                    case 'upload':
+                    case 'edit': 
+                    return { 'form': null, 'data': {}, 'els': {} }
+                    default:
+                    return null
+                }
+            })()
+        });
     }
 }

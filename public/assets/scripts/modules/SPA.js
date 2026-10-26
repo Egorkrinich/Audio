@@ -1,26 +1,31 @@
 export default class SPA {
     constructor(instances) {
-        this.container = document.querySelector('#page-container')
+        this.container = document.querySelector('#main-content')
 
         this.instances = instances
 
         this.previousPage = null;
-        this.nextPage     = null;
+        this.currentPage  = null;
 
         this.initListeners()
     }
     initListeners() {
         document.addEventListener('click', (e) => {
+            const isNotSPA = e.target.closest('[data-no-spa]')
+            if (isNotSPA) return;
+
             const linkEl = e.target.closest('a')
-            if (!linkEl) return
+            if (!linkEl) return;
+            
             const targetAttr = linkEl.getAttribute('target')
             const link = linkEl.href
+
             if (link.startsWith(BASE_URL) && targetAttr !== '_blank') {
                 e.preventDefault()
                 if (window.location.href === link) return
 
                 this.previousPage = this.splitLink(window.location.href)
-                this.nextPage = this.splitLink(link)
+                this.currentPage  = this.splitLink(link)
 
                 history.pushState(null, '', link)
                 this.getPage(link)
@@ -29,8 +34,8 @@ export default class SPA {
         window.addEventListener('popstate', () => {
             const link = window.location.href
 
-            this.previousPage = this.nextPage
-            this.nextPage = this.splitLink(link)
+            this.previousPage = this.currentPage
+            this.currentPage = this.splitLink(link)
             
             this.getPage(link)
         })
@@ -41,8 +46,7 @@ export default class SPA {
             headers: {
                 'X-Requested-With': 'XMLHttpRequest'
             }
-        })
-        .then((res) => res.json())
+        }).then((res) => res.json())
         .then(async (pageData) => {
             this.destroyPageInstances();
 
@@ -50,7 +54,7 @@ export default class SPA {
             window.dispatchEvent(new CustomEvent('SPA:change-page', {
                 detail: {
                     from: this.previousPage,
-                    to: this.nextPage
+                    to: this.currentPage
                 }
             }))
 
@@ -75,14 +79,18 @@ export default class SPA {
         }
     }
     async runPageInstances() {
-        switch (this.nextPage) {
+        switch (this.currentPage) {
             case 'home':
                 await this.runInstance('TrackFeed')
-            break;
-            case 'publish':
+                await this.runInstance('Context')
+                break;
+                case 'publish':
+                await this.runInstance('TrackFeed')
                 await this.runInstance('Publish')
-            break;
-            case 'listen':
+                await this.runInstance('Context', {params: 'publish'})
+                break;
+                case 'listen':
+                await this.runInstance('Context')
                 await this.runInstance('Player', {
                     instName: 'Player-static',
                     params: {

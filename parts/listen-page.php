@@ -1,11 +1,9 @@
 <?php
 /** 
  * @var array $pageData
- * @var bool $isAjax 
  */
 $track = $pageData['track'];
 ?>
-
 
 <div class="listen">
     <div class="track-view">

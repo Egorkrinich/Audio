@@ -1,7 +1,7 @@
 export default class Menu {
-    selectors = {
-        menu: 'data-menu',
-        button: 'data-menu-btn',
+    attributes = {
+        menu:      'data-menu',
+        btn:       'data-menu-btn',
         noOverlay: 'data-no-overlay'
     }
     constructor() {
@@ -14,17 +14,17 @@ export default class Menu {
     initListeners() {
         document.addEventListener('click', (e) => {
             const target = e.target
-            const btn = target.closest(`[${this.selectors.button}]`)
+            const btn = target.closest(`[${this.attributes.btn}]`)
 
             if (btn) {
-                const dataValue = btn.getAttribute(`${this.selectors.button}`)
-                const menu = document.querySelector(`[${this.selectors.menu}="${dataValue}"]`)
-                const noOverlay = btn.hasAttribute(`${this.selectors.noOverlay}`)
+                const dataValue = btn.getAttribute(`${this.attributes.btn}`)
+                const menu = document.querySelector(`[${this.attributes.menu}="${dataValue}"]`)
+                const noOverlay = btn.hasAttribute(`${this.attributes.noOverlay}`)
 
                 this.classManager(menu, noOverlay)
                 return;
             }
-            if ((btn || !target.closest(`[${this.selectors.menu}]`)) && 
+            if ((btn || !target.closest(`[${this.attributes.menu}]`)) && 
                 this.activeMenu) {
                 this.closeAll()
             }

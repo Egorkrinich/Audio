@@ -1,11 +1,6 @@
 <?php
-spl_autoload_register(function ($class_name) {
-    $file = '../app/' . $class_name . '.php';
-    if (file_exists($file)) require_once $file;
-});
-
-require_once '../app/functions.php';
 require_once '../config.php';
+require_once '../app/functions.php';
 
 session_start();
 session_write_close();
@@ -24,10 +19,19 @@ if (str_starts_with($path, 'API')) {
 
     switch ($group) {
         case 'Tracks':
-            $dbTrack = new Track();
+                $dbTrack = new Track();
+                $Validation = new Validation();
 
-            switch ($action) {
+                switch ($action) {
                 case 'addTrack':
+                    if (empty($_POST) || empty($_FILES)) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => "The fields can't be empty"
+                        ]);
+                        exit;
+                    }
+                    
                     $trackError = checkUploadError($_FILES['track'] ?? null);
                     if (!$trackError['success']) {
                         echo json_encode($trackError);
@@ -39,50 +43,102 @@ if (str_starts_with($path, 'API')) {
                         exit;
                     }
 
-                    $title    = trim($_POST['title'] ?? '');
-                    $artist   = trim($_POST['artist'] ?? '') ?: 'not specified';
 
-                    $track    = $_FILES['track'];
-                    $thumb    = $_FILES['thumb'];
-                    $duration = $_POST['duration'] ?? '';
-
-                    if (empty($title)) {
-                        echo json_encode([
-                            'success' => false, 
-                            'message' => 'Title must be filled'
-                        ]);
+                    $validateRes = $Validation->validateTrack($_POST);
+                    if (!$validateRes['success'] || !empty($validateRes['errors'])) {
+                        echo json_encode($validateRes);
                         exit;
                     }
-                    if (mb_strlen($title) > 100 || mb_strlen($title) < 3) {
-                        echo json_encode([
-                            'success' => false, 
-                            'message' => 'Title has an invalid amount of chars.'
-                        ]);
-                        exit;
-                    }
-                    if (empty($duration)) {
-                        echo json_encode([
-                            'success' => false,
-                            'message' => 'Cant count video duration'
-                        ]);
-                        exit;
-                    }
+                    $data = $validateRes['fields'];
 
-                    $res = $dbTrack->addTrack([
-                        'title' => $title,
-                        'artist' => $artist,
-                        'track' => $track,
-                        'thumb' => $thumb,
-                        'duration' => $duration,
-                    ]);            
+                    $data['track'] = $_FILES['track'] ?? [];
+                    $data['thumb'] = $_FILES['thumb'] ?? [];
 
-                    
+
+                    $res = $dbTrack->addTrack($data);
+
                     echo json_encode($res);
                 exit;
+                case 'editTrack':
+                    if (empty($_POST) && empty($_FILES)) {
+                        echo json_encode([
+                            'success' => false, 
+                            'message' => 'No changes'
+                        ]);
+                        exit;
+                    }
+                    $id = trim($_POST['id'] ?? '');
+                    
+                    if (empty($id)) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => 'Undefined video'
+                        ]);
+                        exit;
+                    }
+
+                    $details = $dbTrack->getTrack($id, ['id', 'title', 'artist', 'thumb']);
+                    if (!$details) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => 'Undefined track'
+                        ]);
+                        exit;
+                    }
+                    $id = $details['id'];
+
+                    $validateRes = $Validation->validateTrack($_POST, $details);
+                    if (!$validateRes['success'] || !empty($validateRes['errors'])) {
+                        echo json_encode([$validateRes, $_POST]);
+                        exit;
+                    }
+                    $data = $validateRes['fields'];
+
+                    if (!empty($_FILES)) { 
+                        $data = array_merge($data, $_FILES);
+                    }
+
+                    $res = $dbTrack->editTrack($id, $data, $details);
+
+                    $res['warnings'] = array_merge(
+                    $res['warnings'] ?? [], 
+                    $validateRes['warnings'] ?? []);
+
+                    echo json_encode($res);
+                exit;
+                case 'deleteTrack':
+                    $id = (string) trim($_POST['id'] ?? '');
+                    if (empty($id)) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => 'Undefined track'
+                        ]);
+                        exit;
+                    }
+
+                    $res = $dbTrack->deleteTrack($id);
+
+                    echo json_encode($res);
+                exit;
+
+
                 case 'getTracks':
                     $videos = $dbTrack->getTracks();
                     
                     echo json_encode($videos);
+                exit;
+                case 'getTrack':
+                    $id = trim($_GET['id'] ?? '');
+                    if (!isset($id) || empty($id)) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => 'Cant get track id'
+                        ]);
+                        exit;
+                    }
+
+                    $track = $dbTrack->getTrack($id);
+                    echo json_encode($track);
                 exit;
             }
         exit;
@@ -147,7 +203,7 @@ if ($isAjax) {
     exit;
 } else {
     require_once '../parts/general/header.php';
-    echo '<main class="content" id="page-container">';
+    echo '<main id="main-content">';
 
     require_once '../parts/' . $pageFile;
 

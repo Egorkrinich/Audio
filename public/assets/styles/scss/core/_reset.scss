@@ -1,3 +1,5 @@
+// -- Fonts --
+
 @font-face {
   font-display: swap;
   font-family: 'Roboto';
@@ -20,10 +22,9 @@
   src: url('../../fonts/roboto-semi-bold.woff2') format('woff2');
 }
 
+// -- Reset Styles --
 
-*,
-*::before,
-*::after {
+*, *::before, *::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -32,53 +33,53 @@ html {
     font-size: 62.5%;
     scroll-behavior: smooth;
 }
-body {
-    font-family: "Roboto", "Arial", sans-serif;
-    font-size: 1.6rem;
-    font-weight: 400;
-    line-height: 1.2;
-    letter-spacing: 0.3px;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-
-
-    color: var(--text-first);
-    fill: var(--text-first);
-    background: var(--bg-first);
-}
 ul, ol { 
     list-style: none; 
 }
-input,
-textarea,
-button,
-select {
+input, textarea, button, select, a {
+    color: inherit;
+    fill: inherit;
     font: inherit;
     outline: none;
-    color: inherit
 }
 button {
     border: none;
     cursor: pointer;
     background: none;
 }
+a { 
+    display: inline-block;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+// -- Default Styles --
+
+body {
+    font-family: "Roboto", "Arial", sans-serif;
+    font-size: 1.6rem;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: 0.3px;
+
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+
+
+    background: var(--bg-first);
+    color: var(--text-first);
+    fill: var(--text-first);
+}
 img, video { 
     max-width: 100%; 
     height: auto; 
     display: block;
 }
-a { 
-    display: inline-block;
-    text-decoration: none;
-    color: inherit; 
-    cursor: pointer;
-}
 h1 { font-size: 1.7em; }
-h2, h3 {
-    font-size: 1.5em;
-}
+h2, h3 { font-size: 1.5em; }
 
 @media (max-width: 500px) {
     body { font-size: 1.4rem; }
-    h1, h2, h3 { font-size: 1.15em; }
+    // h1 { font-size: 1.15em; }
+    // h2, h3 { font-size: 1.10em;}
 }

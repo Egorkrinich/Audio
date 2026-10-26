@@ -4,7 +4,7 @@ export const Templates = {
     trackCard(data) {
         return `
         <a class="track-card" href="listen?track=${data.id}">
-            <div class="track-card__thumb f-row">
+            <div class="track-card__thumb f-row-center">
                 <img src="${data.thumb}" alt="Thumb of ${htmlspecialchars(data.title)}">
             </div>
             <div class="track-card__details f-row">
@@ -17,163 +17,62 @@ export const Templates = {
                     </p>
                 </div>
                 <div class="track-card__right">
-                    <button class="context-btn">
-                        <svg width="24px" height="24px" viewBox="0 0 24 24">
-                            <path d="M12 4a2 2 0 100 4 2 2 0 000-4Zm0 6a2 2 0 100 4 2 2 0 000-4Zm0 6a2 2 0 100 4 2 2 0 000-4Z"></path>
-                        </svg>
+                    <button class="context-btn" data-context-btn data-context-id="${data.id}" data-no-spa>
+                        ${icons.dots}
                     </button>
                 </div>
             </div>
         </a>
         `
     },
-    contextMenu(content) {
+    contextMenu(btns) {
         return `
         <ul class="context__list">
         ${
-            content.map((btn) => {
+            btns.map((btn) => {
             return `
             <li class="context__item">
-                ${btn}
+                <button class="context__btn ${btn.classes.join(' ')}" 
+                ${contextAttrs(btn.attrs)}>
+                    ${btn.value}
+                </button>
             </li>`
             }).join('')
-
         }
         </ul>
         `
     },
-
-    playlistPreview(data) {
+    toast(message, issues = []) {
         return `
-        <a class="preview" href="watch?v=${data.video_id}&playlist=${data.playlist_id}">
-            <div class="preview__thumb">
-                <img src="${BASE_URL + data.thumb}" alt="">
-            </div>    
-            <div class="preview__body f-row">
-                <div class="preview__right f-row">
-                    <h3 class="preview__title">
-                        ${htmlspecialchars(data.title)}
-                    </h3>
-                    <button class="context-btn" data-context-btn data-context-id="${data.playlist_id}">
-                        <svg height="24" viewBox="0 0 24 24" width="24">
-                            <path d="M12 4a2 2 0 100 4 2 2 0 000-4Zm0 6a2 2 0 100 4 2 2 0 000-4Zm0 6a2 2 0 100 4 2 2 0 000-4Z"></path>
-                        </svg>
-                    </button>
-                    <div class="preview__uploader">
-                        ${htmlspecialchars(data.username)}
-                    </div>
-                </div>
-            </div>
-        </a> 
+        <p class="toast__message">${message}</p>
+        ${issues.length > 0 ? Templates.toastList(issues) : '' }
         `
     },
-    playlistPreviewEdit(data) {
-        return ` 
-        <a class="preview preview--horizontal" href="watch?v=${data.id}">
-            <div class="preview__thumb">
-                <img src="${BASE_URL + data.thumb}" alt="thumb of ${htmlspecialchars(data.title)}">
-            </div>
-            <div class="preview__body f-row">
-                <div class="preview__left">
-                    <div class="avatar">
-                        <img src="${BASE_URL + data.uploader_avatar}" alt="${htmlspecialchars(data.uploader_name)}'s avatar">
-                    </div>
-                </div>
-                <div class="preview__right f-row">
-                    <h3 class="preview__title">
-                        ${htmlspecialchars(data.title)}
-                    </h3>
-                    <div class="preview__details">
-                        <div class="preview__uploader">
-                            ${htmlspecialchars(data.uploader_name)}
-                        </div>
-                    </div>
-                </div>
-                <div class="preview__edit-control f-column-center" 
-                    data-pl-edit-id="${data.id}">
-                    <button class="btn--secondary f-row-center" data-pl-edit-btn="delete">
-                        <svg class="pl-edit__delete--inactive" width="24px" height="24px" viewBox="0 -960 960 960">
-                            <path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"/>
-                        </svg>
-                        <svg class="pl-edit__delete--active" width="24px" height="24px" viewBox="0 -960 960 960">
-                            <path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/>
-                        </svg>
-                    </button>
-                    <button class="btn--secondary f-row-center" data-pl-edit-btn="moveUp">
-                        <svg width="24px" height="24px" viewBox="0 -960 960 960">
-                            <path d="M480-528 296-344l-56-56 240-240 240 240-56 56-184-184Z"/>
-                        </svg>
-                    </button>
-                    <button class="btn--secondary f-row-center" data-pl-edit-btn="moveDown">
-                        <svg width="24px" height="24px" viewBox="0 -960 960 960">
-                            <path d="M480-528 296-344l-56-56 240-240 240 240-56 56-184-184Z"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-        </a>
-        `
-    },
-    playlistView(details, videos) {
+    toastList(issues) {
         return `
-        <div class="pl-view">
-            <div class="pl-view__header">
-                <h2 class="pl-view__title">
-                    ${htmlspecialchars(details['title'])}
-                </h2>
-                <div class="pl-view__details">
-                    <span class="pl-view__username">
-                        ${htmlspecialchars(details['username'])}
-                    </span>
-                    <div class="pl-view__state f-row-between">
-                        <span class="pl-view__type f-row">
-                            ${icons[details['type']] + details['type']}
-                        </span>
-                        <span class="pl-view__amount" data-vreact="pl-position">
-                            ${details['amount']}
-                        </span>
-                    </div>
+        <button class="toast__more" data-toast-btn="more">show more</button>
+        <div class="toast__issues f-column" data-toast="issues">
+        ${
+            issues.map(({title, items}) => {
+                return `
+                <div class="issue">
+                    <h4 class="issue__title">
+                        ${title}:
+                    </h4>
+                    <ul class="issue__list">
+                    ${
+                        Object.entries(items).map(([key, value]) => {
+                            return `<li> ${key}: ${value} </li>`
+                        }).join('')
+                    }
+                    </ul>
                 </div>
-            </div>
-            <div class="pl-view__list f-column">
-            ${
-            videos.map((data) => {
-            return `
-            <a class="preview preview--horizontal" href="watch?v=${data.id}&playlist=${details['id']}">
-                <div class="preview__thumb">
-                    <img src="${BASE_URL + data.thumb}" alt="thumb of ${htmlspecialchars(data.title)}">
-                </div>
-                <div class="preview__body f-row">
-                    <div class="preview__left">
-                        <div class="avatar">
-                            <img src="${BASE_URL + data.uploader_avatar}" alt="${htmlspecialchars(data.uploader_name)}'s avatar">
-                        </div>
-                    </div>
-                    <div class="preview__right f-row">
-                        <h3 class="preview__title">
-                            ${htmlspecialchars(data.title)}
-                        </h3>
-                        <button class="context-btn" data-context-btn data-context-id="${data.id}">
-                            ${icons['dots']}
-                        </button>
-                        <div class="preview__details">
-                            <div class="preview__uploader">
-                                ${htmlspecialchars(data.uploader_name)}
-                            </div>
-                            <div class="preview__stats f-row">
-                                ${icons['views'] + data.views} • ${timeAgo(data.created)}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </a>
-            `}).join('')
-            }
-            </div>
+                `
+            }).join('')
+        }
         </div>
         `
-    },
-
+    }
 }
 
 const icons = {
@@ -197,4 +96,15 @@ const icons = {
         <path d="M12 4a2 2 0 100 4 2 2 0 000-4Zm0 6a2 2 0 100 4 2 2 0 000-4Zm0 6a2 2 0 100 4 2 2 0 000-4Z"></path>
     </svg>
     `
+}
+function contextAttrs(attrs) {
+    const strings = []
+    for (const [key, value] of Object.entries(attrs)) {
+        if (value) {
+            strings.push(`${key}="${value}"`)
+        } else {
+            strings.push(key)
+        }
+    }
+    return strings.join(' ');
 }

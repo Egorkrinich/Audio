@@ -1,27 +1,43 @@
 .publish {
-    background: var(--bg-second);
-}
-.publish {
+    & > * { 
+        padding-inline: var(--padding-first);
+    }
     &__header {
-        padding: 10px 15px;
-        margin-bottom: 20px;
+        padding-bottom: var(--padding-first);
+        margin-bottom: calc(var(--margin-first) + 5px);
         border-bottom: 1px solid var(--border-first);
     }
 }
+
 .up-track {
     align-items: stretch;
+    margin-bottom: calc(var(--margin-first) + 5px);
 
     &__thumb {
         max-width: 250px;
         aspect-ratio: 1;
-        border-radius: var(--radius-first);
-        overflow: hidden;
+        margin-bottom: var(--margin-first);
+
+        background: #474747;
     }
     &__fields:nth-child(2) {
         gap: var(--gap-first);
     }
-    [data-upload-el="audio"] {
+    &__player {
         display: none;
         margin-top: var(--margin-first);
+    }
+}
+
+.edit-track {
+    &__fields:nth-child(1) { gap: var(--gap-first); }
+    &__body {
+        align-items: stretch;
+    }
+    &__thumb {
+        width: 250px;
+        aspect-ratio: 1;
+        margin-bottom: var(--margin-first);
+        background: var(--text-first);
     }
 }

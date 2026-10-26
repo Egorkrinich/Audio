@@ -1,6 +1,6 @@
-export class AudioEngine {
+export default class AudioEngine {
     constructor() {
-        this.audio = new Audio()
+        this.audio = new Audio();
 
         this.tracks = {
             'static': window.PAGE_DATA?.track || null,
