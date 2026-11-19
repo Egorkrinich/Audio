@@ -1,16 +1,20 @@
 import { Templates } from "../Templates.js"
 
 export default class Context {
-    types = {
-        global: [
-            {   
+    content = {
+        global: {
+            'Share': {   
+                type: 'template',
                 value: 'Share',
                 classes: ['context__share'],
                 attrs: {
                     'data-context-menu-btn': 'share',
                 }
+            },
+            'addToPlaylist': {   
+                type: 'custom',
             }
-        ],
+        },
         publish: [
             {   
                 value: 'Share',
@@ -36,8 +40,9 @@ export default class Context {
     }
     
     constructor() {
-        this.content = null
+        this.type = null
         this.menu = document.querySelector('#context-menu')
+
 
         this.menuWidth = null
         this.menuHeight = null
@@ -82,6 +87,10 @@ export default class Context {
                     }))
                     this.closeMenu()
                 break;
+                case 'addToPlaylist':
+                    const playlistId = btn.getAttribute(this.attributes.id)
+                    this.addToPlaylist(playlistId)
+                break;
             }
         });
     }
@@ -119,11 +128,8 @@ export default class Context {
 
     renderMenu() {
         let contentHTML = null
-        if (this.content) {
-            contentHTML = Templates.contextMenu(this.content)
-        } else {
-            contentHTML = Templates.contextMenu(this.types.global)
-        }
+            
+        contentHTML = Templates.contextMenu(this.content[this.type])
         this.menu.innerHTML = contentHTML
     }
     getMenuSize() {
@@ -131,17 +137,65 @@ export default class Context {
         this.menuWidth = Math.ceil(size.width)
         this.menuHeight = Math.ceil(size.height)
     }
-    init(type = 'global') {
-        this.content = this.types[type]
+    async getAdditional() {
+        switch(this.type) {
+            case 'global':
+                const content = this.content[this.type]
+                const playlists = await this.getMyPlaylists()
+                content.addToPlaylist.element = `
+                    <details class="context__submenu">
+                        <summary>
+                            add to playlist
+                        </summary>
 
-        this.menuWidth = null
-        this.menuHeight = null
+                        <ul class="context__sublist">
+                            ${
+                                playlists.map(playlist => {
+                                    return `
+                                    <li>
+                                        <button data-context-menu-btn="addToPlaylist" data-context-id="${playlist.id}">
+                                            ${playlist.title}
+                                        </button>
+                                    </li>
+                                    `
+                                }).join('')
+                            }
+                        </ul>
+                    </details>
+                `
+            break;
+        }
+    }
+    async init(type = 'global') {
+        this.type = type;
 
+        this.menuWidth = null;
+        this.menuHeight = null;
+
+        await this.getAdditional();
         this.renderMenu()
         this.getMenuSize()
         if (!this.status.isInited) {
             this.initListeners()
             this.status.isInited = true
         }
+    }
+
+    addToPlaylist(playlistId) {
+        fetch('API/Playlist/addToPlaylist', {
+            method: 'POST',
+            body: JSON.stringify({
+                track_id: this.id,
+                playlist_id: playlistId
+            })
+        })
+        .then((res) => res.json())
+        .then((res) => {
+            console.log(res)
+        })
+    }
+    async getMyPlaylists() {
+        return fetch(`${BASE_URL}API/Playlist/getPlaylistsModal`)
+        .then((res) => res.json())
     }
 }

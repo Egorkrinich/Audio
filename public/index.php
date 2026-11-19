@@ -142,6 +142,67 @@ if (str_starts_with($path, 'API')) {
                 exit;
             }
         exit;
+        case 'Playlist':
+            $dbPlaylist = new Playlist();
+            $Validation = new Validation();
+
+            switch ($action) {
+                case 'createPlaylist':
+                    if (empty($_POST)) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => "The fields can't be empty"
+                        ]);
+                        exit;
+                    }
+
+
+                    $validateRes = $Validation->validatePlaylist($_POST);
+                    if (!$validateRes['success'] || !empty($validateRes['errors'])) {
+                        echo json_encode($validateRes);
+                        exit;
+                    }
+                    $data = $validateRes['fields'];
+
+                    $res = $dbPlaylist->createPlaylist($data);
+
+
+                    echo json_encode($res);
+                exit;
+                case 'addToPlaylist':
+                    $raw = json_decode(file_get_contents('php://input'), true);
+                    $track_id    = trim((string) ($raw['track_id'] ?? ''));
+                    $playlist_id = trim((string) ($raw['playlist_id'] ?? ''));
+                    if (empty($playlist_id) || empty($track_id)) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => 'Id empty'
+                        ]);
+                        exit;
+                    }
+
+                    $res = $dbPlaylist->addToPlaylist([
+                        'playlist_id' => $playlist_id,
+                        'track_id' => $track_id
+                    ]);
+
+                    echo json_encode($res);
+                exit;
+                case 'getPlaylistsModal':
+                    $playlists = $dbPlaylist->getPlaylistsModal();
+                    
+                    
+                    
+                    echo json_encode($playlists);
+                exit;
+                case 'getPlaylist':
+                    $playlist = $dbPlaylist->getPlaylist($_GET['id']);
+                    
+
+                    echo json_encode($playlist);
+                exit;
+            }
+        exit;
     }
 }
 
@@ -181,6 +242,10 @@ switch ($path) {
         $pageData['track'] = $dbTrack->getTrack($id);
         
         $pageFile = 'listen-page.php';
+    break;
+    case 'playlist':
+
+        $pageFile = 'playlist-page.php';
     break;
     default:
         header('Location: ' . BASE_URL);

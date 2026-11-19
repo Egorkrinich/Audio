@@ -29,14 +29,23 @@ export const Templates = {
         return `
         <ul class="context__list">
         ${
-            btns.map((btn) => {
+            Object.entries(btns).map(([key, btn]) => {
+            if (btn.type === 'custom') {
+                return `
+                <li class="context__item">
+                    ${ btn.element }
+                <li>
+                `
+            }
             return `
             <li class="context__item">
-                <button class="context__btn ${btn.classes.join(' ')}" 
+                <button class="context__btn ${btn.classes.join('')}" 
                 ${contextAttrs(btn.attrs)}>
                     ${btn.value}
                 </button>
-            </li>`
+            </li>
+            `
+    
             }).join('')
         }
         </ul>
@@ -72,6 +81,27 @@ export const Templates = {
         }
         </div>
         `
+    },
+    playlistDetails(details) {
+        return `
+        <h1 class="pl-view__title">
+            ${details['title']}
+        </h1>
+        `
+    },
+    playlistList(tracks) {
+        return tracks.map((track) => {
+            return `
+            <button class="track f-row" data-pl-id="${track.id}">
+                <div class="track__thumb">
+                    <img src="${track.thumb}">
+                </div>
+                <h3 class="track__title">
+                    ${track.title}
+                </h3>
+            </button>
+            `
+        });
     }
 }
 

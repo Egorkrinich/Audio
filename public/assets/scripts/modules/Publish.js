@@ -133,7 +133,6 @@ export class Publish {
         })
         .then((res) => res.json())
         .then((res) => {
-            console.log(res)
             window.dispatchEvent(new CustomEvent('toast', {
                 detail: res
             }))

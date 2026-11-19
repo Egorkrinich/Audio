@@ -31,11 +31,13 @@
 </head>
 <body>
     <div id="overlay"></div>
-    <div id="context-menu"></div>
+    <div class="context" id="context-menu">        
+    </div>
     <div id="toast" class="toast f-column"></div>
     <?php 
         require_once 'sidebar.php';
         require_once 'sticky-player.php';
+        require_once 'sticky-playlist.php';
     ?>
     <header class="header f-row">
         <form class="header__search f-row">

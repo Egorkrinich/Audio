@@ -62,6 +62,12 @@ define('APP_CONFIG', [
                 'audio/webm' => 'webm'
             ]
         ]
+    ],
+    'playlist' => [
+        'title' => [
+            'min_length' => 2,
+            'max_length' => 50,
+        ]
     ]
 ]);
 

@@ -14,6 +14,58 @@ class Database {
         $this->login,
         $this->password);
     }
+    public function initTracks() {
+        $res = $this->pdo->prepare('
+        CREATE TABLE tracks (
+        id VARCHAR(25) NOT NULL PRIMARY KEY,
+        uid VARCHAR(25) NOT NULL,
+        thumb VARCHAR(255) NOT NULL,
+        audio VARCHAR(255) NOT NULL,
+        title VARCHAR(100) NOT NULL,
+        artist VARCHAR(50) NOT NULL DEFAULT "not specified",
+        plays BIGINT(20) UNSIGNED DEFAULT 0,
+        duration INT UNSIGNED DEFAULT 0,
+        hash VARCHAR(32) NOT NULL,
+        created TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP()
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        ');
+        $res->execute();
+    }
+    public function initPlaylist() {
+        $playlistQuery = "CREATE TABLE playlists (
+        id VARCHAR(25) NOT NULL,
+        uid VARCHAR(25) NOT NULL,
+        title VARCHAR(100) NOT NULL,
+        type ENUM('public', 'private'),
+
+        PRIMARY KEY (id, uid)
+
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+        $res = $this->pdo->prepare($playlistQuery);
+        $res->execute();
+
+        $playlistBindQuery = "CREATE TABLE playlists_tracks (
+        playlist_id VARCHAR(25) NOT NULL,
+        track_id VARCHAR(25) NOT NULL,
+        position INT NOT NULL DEFAULT 0,
+
+        PRIMARY KEY (playlist_id, track_id),
+
+        CONSTRAINT fk_playlist
+        FOREIGN KEY (playlist_id)
+        REFERENCES playlists (id) ON DELETE CASCADE,
+
+        CONSTRAINT fk_track_in_playlist 
+        FOREIGN KEY (track_id) 
+        REFERENCES tracks (id) ON DELETE CASCADE
+
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+        $res2 = $this->pdo->prepare($playlistBindQuery);
+        $res2->execute(); 
+    }
+
+
+
     // public function initUsers() {
     //     $query = 
     //     'CREATE TABLE users (
@@ -26,23 +78,6 @@ class Database {
     //     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     //     ';
     //     $res = $this->pdo->prepare($query);
-    //     $res->execute();
-    // }
-    // public function initTracks() {
-    //     $res = $this->pdo->prepare('
-    //     CREATE TABLE tracks (
-    //     id VARCHAR(25) NOT NULL PRIMARY KEY,
-    //     uid VARCHAR(25) NOT NULL,
-    //     thumb VARCHAR(255) NOT NULL,
-    //     audio VARCHAR(255) NOT NULL,
-    //     title VARCHAR(100) NOT NULL,
-    //     artist VARCHAR(50) NOT NULL DEFAULT "not specified",
-    //     plays BIGINT(20) UNSIGNED DEFAULT 0,
-    //     duration INT UNSIGNED DEFAULT 0,
-    //     hash VARCHAR(32) NOT NULL,
-    //     created TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP()
-    //     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-    //     ');
     //     $res->execute();
     // }
 

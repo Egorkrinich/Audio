@@ -430,6 +430,44 @@ h2, h3 {
   }
 }
 
+.pl-view {
+  position: fixed;
+  top: 0;
+  right: -270px;
+  bottom: 105px;
+  width: 300px;
+  background: #fff;
+  -webkit-transition: -webkit-transform 0.3s;
+  transition: -webkit-transform 0.3s;
+  transition: transform 0.3s;
+  transition: transform 0.3s, -webkit-transform 0.3s;
+  z-index: var(--menus);
+}
+.pl-view__edge {
+  min-width: 50px;
+  height: 100%;
+  background: red;
+}
+.pl-view__handle {
+  width: 100%;
+  height: 100%;
+}
+.pl-view {
+  color: var(--text-first-inverse);
+}
+.pl-view .track__thumb {
+  width: 100px;
+  height: 100px;
+}
+.pl-view:not(.active):hover {
+  -webkit-transform: translateX(-20px);
+          transform: translateX(-20px);
+}
+.pl-view.active {
+  -webkit-transform: translateX(-270px);
+          transform: translateX(-270px);
+}
+
 #main-content {
   margin-top: calc(var(--header-height) + 10px);
   margin-left: var(--sidebar-full-width);
@@ -471,7 +509,7 @@ h2, h3 {
   fill: var(--text-first);
 }
 
-#context-menu {
+.context {
   position: fixed;
   left: 100%;
   max-width: 100px;
@@ -479,7 +517,6 @@ h2, h3 {
   border-radius: 10px;
   background: var(--bg-fourth);
   border: 1px solid var(--border-first);
-  overflow: hidden;
   -webkit-transition: opacity 0.2s, -webkit-transform 0.2s;
   transition: opacity 0.2s, -webkit-transform 0.2s;
   transition: opacity 0.2s, transform 0.2s;
@@ -490,14 +527,39 @@ h2, h3 {
   pointer-events: none;
   opacity: 0;
 }
-#context-menu button {
+.context__submenu {
+  position: relative;
+  cursor: pointer;
+}
+.context__submenu[open] .context__sublist {
+  display: block;
+}
+.context__sublist {
+  display: none;
+  position: absolute;
+  right: 100%;
+  top: 0;
+  background: var(--bg-fourth);
+  border: 1px solid var(--border-first);
+  border-radius: 10px 0 0 10px;
+  overflow: hidden;
+}
+.context__sublist button {
+  width: 100%;
+  height: 100%;
+  padding: 10px 20px;
+}
+.context__sublist button:hover {
+  background-color: var(--bg-first-hover);
+}
+.context__button {
   width: 100%;
   padding: 7px 10px;
 }
-#context-menu button:hover {
+.context__button:hover {
   background: var(--bg-first-hover);
 }
-#context-menu.active {
+.context.active {
   -webkit-transform: scale(1);
           transform: scale(1);
   pointer-events: all;

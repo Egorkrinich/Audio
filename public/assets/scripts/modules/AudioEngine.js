@@ -6,15 +6,25 @@ export default class AudioEngine {
             'static': window.PAGE_DATA?.track || null,
             'sticky': JSON.parse(localStorage.getItem('resumeTrack')) || null
         }
-        this.playlist = JSON.parse(localStorage.getItem('playlist')) ?? null
 
         this.lastType = null
+
+
+        this.status = {
+            isFirstCheck: true
+        }
 
         this.initListeners()
     }
     initListeners() {
         this.audio.addEventListener('ended', () => {
-            window.dispatchEvent(new CustomEvent('track:ended'))
+            window.dispatchEvent(new CustomEvent('Track', {
+                detail: {
+                    action: 'ended',
+                    type: this.lastType,
+                    stickyTrack: this.tracks.sticky.id
+                }
+            }))
         })
         window.addEventListener('SPA:change-page', (e) => {
             const previousPage = e.detail.from
@@ -48,17 +58,36 @@ export default class AudioEngine {
             this.audio.src = this.tracks[type]['audio']
             this.lastType = type
         }
-        window.dispatchEvent(new CustomEvent('track:play'))
         this.audio.play()
+        setTimeout(() => {
+
+            window.dispatchEvent(new CustomEvent('Track', {
+                detail: { action: 'play' }
+            }))
+        }, 0)
     }
     mute(action) {
         this.audio.muted = action
-        window.dispatchEvent(new CustomEvent('track:soundToggled'))
+        window.dispatchEvent(new CustomEvent('Track', {
+            detail: { action: 'toggleMute'}
+        }))
     }
-    pause() { this.audio.pause() }
+    pause() {
+        this.audio.pause() 
+    }
 
     next() {} 
     previous() {}
+    setTrack(type, audio) {
+        this.lastType = type
+        if (this.tracks[type] !== audio) {
+            this.audio.src = audio
+        }
+        this.audio.currentTime = 0
+        if (this.audio.paused) {
+            this.play(type)
+        }
+    }
 
     // -- Get --
 

@@ -116,20 +116,31 @@ export class Player {
         })
 
         if (!this.playerStates['isListenersInited']) {
-            window.addEventListener('track:ended', () => {
+            window.addEventListener('Track', (e) => {
                 if (this.playerStates['isPlayerDestroyed']) return
-                this.togglePlay(false)
-                this.PBLine.style.width = 0
-            })
-            window.addEventListener('track:play', () => {
-                if (this.playerStates['isPlayerDestroyed']) return
-                this.togglePlay(false)
+                const action = e.detail.action
                 
-                this.PBLine.style.width = 0
+                switch(action) {
+                    case 'ended':
+                        this.togglePlay(false, true)
+                        this.PBLine.style.width = 0
+                    break;
+                    case 'play':
+                        this.togglePlay(true, true)
+                        this.PBLine.style.width = 0
+                    break;
+                    case 'toggleMute':
+                        this.actionBtns.sound.classList.toggle('active')
+                    break;
+                }
             })
-            window.addEventListener('track:soundToggled', () => {
-                if (this.playerStates['isPlayerDestroyed']) return
-                this.actionBtns.sound.classList.toggle('active')
+            window.addEventListener('Player', (e) => {
+                const details = e.detail
+                switch(details.action) {
+                    case 'set-track':
+                        this.ENGINE.setTrack(this.playerType, details.track.audio)
+                    break;
+                }
             })
             this.playerStates['isListenersInited'] = true
         }
@@ -152,9 +163,11 @@ export class Player {
         })
     }
 
-    togglePlay(forcePlay = null) {
+    togglePlay(forcePlay = null, isVisualOnly = false) {
         if (forcePlay !== null) {
-            forcePlay ? this.ENGINE.play(this.playerType) : this.ENGINE.pause()
+            if (!isVisualOnly) {
+                forcePlay ? this.ENGINE.play(this.playerType) : this.ENGINE.pause()
+            }
             setTimeout(() => {
                 this.isPaused = !forcePlay
                 this.actionBtns.play.classList.toggle('active', forcePlay)

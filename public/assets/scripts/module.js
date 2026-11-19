@@ -1,9 +1,10 @@
-import SPA         from './modules/SPA.js';
-import { Player }  from './modules/Player.js';
-import AudioEngine from './modules/AudioEngine.js';
-import Context     from './modules/Context.js';
-import Menu        from './modules/Menu.js';
-import Toast       from './modules/Toast.js';
+import SPA          from './modules/SPA.js';
+import { Player }   from './modules/Player.js';
+import AudioEngine  from './modules/AudioEngine.js';
+import Context      from './modules/Context.js';
+import Menu         from './modules/Menu.js';
+import Toast        from './modules/Toast.js';
+import { Playlist } from './modules/Playlist.js';
 
 new Toast()
 
@@ -19,6 +20,7 @@ const instances = {
 new SPA(instances)
 
 instances['AudioEngine'] = new AudioEngine()
+new Playlist()
 
 new Menu()
 
@@ -37,6 +39,9 @@ switch (cleanPath) {
     break;
     case 'listen':
         initListenPage()
+    break;
+    case 'playlist':
+        initPlaylistPage()
     break;
 }
 
@@ -73,6 +78,15 @@ async function initListenPage() {
         type: 'static',
         engine: instances['AudioEngine']
     })
+}
+async function initPlaylistPage() {
+    const { PlaylistPublish } = await import('./modules/PlaylistPublish.js')
+    
+    instances['Context'] = new Context()
+    instances['Context'].init()
+
+    instances['Playlist'] = new PlaylistPublish()
+    // instances['Playlist'].init()
 }
 
 
