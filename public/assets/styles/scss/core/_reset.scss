@@ -1,25 +1,25 @@
 // -- Fonts --
 
 @font-face {
-  font-display: swap;
-  font-family: 'Roboto';
-  font-style: normal;
-  font-weight: 400;
-  src: url('../../fonts/roboto-regular.woff2') format('woff2');
+    font-display: swap;
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 400;
+    src: url('../../fonts/roboto-regular.woff2') format('woff2');
 }
 @font-face {
-  font-display: swap;
-  font-family: 'Roboto';
-  font-style: normal;
-  font-weight: 500;
-  src: url('../../fonts/roboto-medium.woff2') format('woff2');
+    font-display: swap;
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 500;
+    src: url('../../fonts/roboto-medium.woff2') format('woff2');
 }
 @font-face {
-  font-display: swap;
-  font-family: 'Roboto';
-  font-style: normal;
-  font-weight: 600;
-  src: url('../../fonts/roboto-semi-bold.woff2') format('woff2');
+    font-display: swap;
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 600;
+    src: url('../../fonts/roboto-semi-bold.woff2') format('woff2');
 }
 
 // -- Reset Styles --
@@ -33,19 +33,22 @@ html {
     font-size: 62.5%;
     scroll-behavior: smooth;
 }
-ul, ol { 
+ul, ol, summary { 
     list-style: none; 
 }
-input, textarea, button, select, a {
+input, textarea, button, select, a, summary {
     color: inherit;
     fill: inherit;
     font: inherit;
     outline: none;
 }
-button {
+button, summary {
     border: none;
     cursor: pointer;
     background: none;
+}
+summary::-webkit-details-marker { 
+  display: none;
 }
 a { 
     display: inline-block;

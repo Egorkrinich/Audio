@@ -19,16 +19,17 @@ const instances = {
 }
 new SPA(instances)
 
-instances['AudioEngine'] = new AudioEngine()
-new Playlist()
+instances['Playlist'] = new Playlist()
+instances['AudioEngine'] = new AudioEngine(instances['Playlist'])
 
-new Menu()
 
 instances['Player-sticky'] = new Player()
 instances['Player-sticky'].init({
     type: 'sticky',
     engine: instances['AudioEngine']
 })
+
+new Menu()
 
 switch (cleanPath) {
     case 'home':
@@ -85,8 +86,8 @@ async function initPlaylistPage() {
     instances['Context'] = new Context()
     instances['Context'].init()
 
-    instances['Playlist'] = new PlaylistPublish()
-    // instances['Playlist'].init()
+    instances['PlaylistPublish'] = new PlaylistPublish()
+    instances['PlaylistPublish'].init()
 }
 
 

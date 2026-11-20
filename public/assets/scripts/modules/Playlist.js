@@ -17,24 +17,24 @@ export class Playlist {
         this.restorePlaylist()
         this.initListeners()
     }
+
     initListeners() {
         this.list.addEventListener('click', (e) => {
             const btn = e.target.closest(`[${this.attributes.id}]`)
             if (!btn) return
-
             const trackId = btn.getAttribute(this.attributes.id);
+            const tracks = this.playlist.tracks
 
-            this.currentIndex = this.playlist.tracks
-            .findIndex(({id}) => id === trackId)
+            this.currentIndex = tracks.findIndex(({id}) => id === trackId)
+
             this.saveIndex()
+            
+            const trackData = tracks.at(this.currentIndex)
 
-            const trackData = this.playlist.tracks.at(this.currentIndex)
-
-            window.dispatchEvent(new CustomEvent('Player', {
+            window.dispatchEvent(new CustomEvent('Playlist', {
                 detail: {
-                    'action': 'set-track',
-                    'type': 'sticky',
-                    'track': trackData
+                    action: 'set-track',
+                    track: trackData
                 }
             }))
         })
@@ -101,5 +101,24 @@ export class Playlist {
     renderPlaylist() {
         this.details.innerHTML = Templates.playlistDetails(this.playlist.details)
         this.list.innerHTML    = Templates.playlistList(this.playlist.tracks)
+    }
+
+    // -- Public methods --
+    getNextTrack() {
+        if (details.type !== 'sticky') return;
+        this.currentIndex++
+        const tracks = this.playlist.tracks
+
+        if (this.currentIndex >= tracks.length) {
+            this.currentIndex = 0
+        }
+
+        this.saveIndex()
+        
+        const track = tracks.at(this.currentIndex)
+        return (track)
+    }
+    getPrevTrack() {
+
     }
 }

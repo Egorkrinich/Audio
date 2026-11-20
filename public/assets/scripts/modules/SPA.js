@@ -83,13 +83,13 @@ export default class SPA {
             case 'home':
                 await this.runInstance('TrackFeed')
                 await this.runInstance('Context')
-                break;
-                case 'publish':
+            break;
+            case 'publish':
                 await this.runInstance('TrackFeed')
                 await this.runInstance('Publish')
-                await this.runInstance('Context', {params: 'publish'})
-                break;
-                case 'listen':
+                await this.runInstance('Context', {params:'publish'})
+            break;
+            case 'listen':
                 await this.runInstance('Context')
                 await this.runInstance('Player', {
                     instName: 'Player-static',
@@ -99,6 +99,10 @@ export default class SPA {
                     }
                 })
             break;
+            case 'playlist': 
+                await this.runInstance('PlaylistPublish');
+            break;
+            
         }
     }
 

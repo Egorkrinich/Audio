@@ -1,7 +1,7 @@
 import { Templates } from "../Templates.js"
 
 export default class Context {
-    content = {
+    types = {
         global: {
             'Share': {   
                 type: 'template',
@@ -15,23 +15,26 @@ export default class Context {
                 type: 'custom',
             }
         },
-        publish: [
-            {   
+        publish: {
+            'Share': {
+                type: 'template',
                 value: 'Share',
                 classes: ['context__share'],
                 attrs: {
                     'data-context-menu-btn': 'share',
                 }
             },
-            {   
+            'Edit': {
+                type: 'template',
                 value: 'Edit',
                 classes: ['context__edit'],
                 attrs: {
                     'data-context-menu-btn': 'edit',
                     'data-menu-btn': 'edit'
                 }
-            }
-        ]
+            },
+            'addToPlaylist': { type: 'custom' }
+        }
     }
     attributes = {
         btn: 'data-context-btn',
@@ -128,8 +131,8 @@ export default class Context {
 
     renderMenu() {
         let contentHTML = null
-            
-        contentHTML = Templates.contextMenu(this.content[this.type])
+
+        contentHTML = Templates.contextMenu(this.content)
         this.menu.innerHTML = contentHTML
     }
     getMenuSize() {
@@ -139,12 +142,11 @@ export default class Context {
     }
     async getAdditional() {
         switch(this.type) {
-            case 'global':
-                const content = this.content[this.type]
+            default:
                 const playlists = await this.getMyPlaylists()
-                content.addToPlaylist.element = `
+                this.content.addToPlaylist.element = `
                     <details class="context__submenu">
-                        <summary>
+                        <summary >
                             add to playlist
                         </summary>
 
@@ -167,7 +169,8 @@ export default class Context {
         }
     }
     async init(type = 'global') {
-        this.type = type;
+        this.content = this.types[type] || this.types['global'];
+        this.type = type
 
         this.menuWidth = null;
         this.menuHeight = null;

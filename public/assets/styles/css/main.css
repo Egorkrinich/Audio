@@ -31,21 +31,25 @@ html {
   scroll-behavior: smooth;
 }
 
-ul, ol {
+ul, ol, summary {
   list-style: none;
 }
 
-input, textarea, button, select, a {
+input, textarea, button, select, a, summary {
   color: inherit;
   fill: inherit;
   font: inherit;
   outline: none;
 }
 
-button {
+button, summary {
   border: none;
   cursor: pointer;
   background: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
 }
 
 a {
@@ -275,9 +279,15 @@ h2, h3 {
   cursor: pointer;
 }
 .player__progress-line {
+  width: 100%;
   height: 100%;
-  width: 0%;
   background: var(--text-first);
+  pointer-events: none;
+  -webkit-transform-origin: left;
+          transform-origin: left;
+  will-change: transform;
+  -webkit-transform: scaleX(0);
+          transform: scaleX(0);
 }
 .player__actions {
   padding: 15px 10px;
@@ -544,19 +554,14 @@ h2, h3 {
   border-radius: 10px 0 0 10px;
   overflow: hidden;
 }
-.context__sublist button {
-  width: 100%;
-  height: 100%;
-  padding: 10px 20px;
-}
 .context__sublist button:hover {
-  background-color: var(--bg-first-hover);
+  background: var(--bg-first-hover);
 }
-.context__button {
+.context__item button, .context__items summary {
   width: 100%;
   padding: 7px 10px;
 }
-.context__button:hover {
+.context__item button:hover, .context__items summary:hover {
   background: var(--bg-first-hover);
 }
 .context.active {

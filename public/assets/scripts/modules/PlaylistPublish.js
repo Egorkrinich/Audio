@@ -12,21 +12,23 @@ export class PlaylistPublish {
         id:   'data-pp-edit-id',
         list: 'data-pp-edit="list"'
     }
+    handlers = {
+        onCreateSubmit: (e) => {
+            e.preventDefault()
+            const createData = new FormData(this.createForm)
+
+            this.sendData(createData, this.API.create)
+        }
+    }
 
     constructor() {
-        this.createForm = document.querySelector('#create-playlist')
+        this.createForm = null
 
 
         this.initListeners()
     }
     initListeners() {
-        // Create new playlist listener
-        this.createForm?.addEventListener('submit', (e) => {
-            e.preventDefault()
-            const createData = new FormData(this.createForm)
-
-            this.sendData(createData, this.API.create)
-        })
+        this.createForm?.addEventListener('submit', this.handlers.onCreateSubmit)
     }
 
 
@@ -40,6 +42,14 @@ export class PlaylistPublish {
     getPlaylist() {
         return fetch(`${BASE_URL}API/Playlist/${this.API.get}?id=${this.playlistId}`)
         .then((res) => res.json())
+    }
+    init() {
+        this.createForm = document.querySelector('#create-playlist')
+
+        this.initListeners()
+    }
+    destroy() {
+        this.createForm.removeEventListener('submit', this.handlers.onCreateSubmit)
     }
 
 
