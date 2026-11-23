@@ -9,15 +9,20 @@ export default class AudioEngine {
             'sticky': this.getStorage() || null
         }
 
-        this.lastPlayerType = null
+        this.state = {
+            lastPlayerType: null
+        }
+        
+
+        this.setStoredTrack()
         this.initListeners()
     }
     initListeners() {
         this.audio.addEventListener('ended', () => {
-            window.dispatchEvent(new CustomEvent('AE', {
-                detail: { action: 'track-ended' }
-            }))
-            setTimeout(() => { this.next() }, 2000)
+            this.emit({action: 'set-pause'})
+            
+            if (this.state.lastPlayerType !== 'sticky') return
+            setTimeout(() => { this.next() }, 1000)
         })
         window.addEventListener('SPA:change-page', (e) => {
             const prevPage = e.detail.from
@@ -25,24 +30,38 @@ export default class AudioEngine {
 
             switch (prevPage) {
                 case 'listen':
-                    const isStaticPlaying = this.lastPlayerType === 'static'
+                    const lastPlayerType = this.state.lastPlayerType;
+                    const isStaticPlaying = lastPlayerType === 'static' 
                     && !this.audio.paused
 
 
-                    if (!this.tracks['static'] || !isStaticPlaying) break;
+                    if (!this.tracks['static'] || !isStaticPlaying) {
+                        if (lastPlayerType === 'static') {
+                            this.audio.pause()
+                            this.audio.removeAttribute('src')
+                            this.audio.load()
+                            this.state.lastPlayerType = null;
+                        }
+                        break;
+                    }
 
                     this.tracks['sticky'] = this.tracks['static']
                     this.tracks['static'] = null
 
                     this.saveStorage(this.tracks['sticky'])
-                    this.lastPlayerType = 'sticky'
-                    
-                    window.dispatchEvent(new CustomEvent('AE', {
-                        detail: { 
-                            action: 'sticky-activate',
-                            include: ['sticky'] 
-                        }
-                    }))
+                    this.state.lastPlayerType = 'sticky'
+
+                    const trackDetails = this.pick(this.tracks.sticky)
+
+                    this.emit({
+                        action: 'set-track',
+                        include: ['sticky'],
+                        track: trackDetails
+                    })
+                    this.emit({ 
+                        action: 'set-play',
+                        include: ['sticky'] 
+                    })
                 break;
             }
             switch (nextPage) {
@@ -54,80 +73,105 @@ export default class AudioEngine {
         window.addEventListener('Playlist', (e) => {
             const details = e.detail;
 
-                switch(details.action) {
+            switch(details.action) {
                 case 'set-track':
-                    this.setTrack('sticky', details.track.audio)
-                    this.tracks['sticky'] = details.track;
-                    this.saveStorage(details.track)
+                    const track = details.track;
+                    this.setTrack('sticky', track.audio)
+                    this.tracks['sticky'] = track;
+                    this.saveStorage(track)
 
-                    const { audio, ...trackMeta} = details.track;
+                    
+                    const trackDetails = this.pick(track)
 
-                    window.dispatchEvent(new CustomEvent('AE', {
-                        detail: {
-                            action: 'play-start',
-                            meta: trackMeta,
-                            include: ['sticky']
-                        }
-                    }))
+                    this.emit({
+                        action: 'set-track',
+                        include: ['sticky'],
+                        track: trackDetails,
+                    })
+                    this.emit({
+                        action: 'set-play',
+                        include: ['sticky']
+                    })
                 break;
             }
         })
     }
     play(type) {
-        if (type !== this.lastPlayerType) {
-            this.audio.src = this.tracks[type]['audio']
-            this.lastPlayerType = type
+        if (type !== this.state.lastPlayerType) {
+            const isAudioMatch = this.audio.currentSrc.endsWith(this.tracks[type].audio)
+            if (isAudioMatch && this.audio.hasAttribute('src')) {
+                this.currentTime(0)
+            } else {
+                this.audio.src = this.tracks[type]['audio']
+            }
+            this.state.lastPlayerType = type
         }
 
         this.audio.play()
-        window.dispatchEvent(new CustomEvent('AE', {
-            detail: { 
-                action: 'track-started',
-                exclude: [type]
-            }
-        }))
-    }
-    mute(action) {
-        this.audio.muted = action
-
-        window.dispatchEvent(new CustomEvent('AE', {
-            detail: { action: 'mute-toggled' }
-        }))
+        this.emit({ 
+            action: 'set-pause',
+            exclude: [type]
+        })
     }
     pause() {
         this.audio.pause() 
     }
+    mute(action) {
+        this.audio.muted = action
+
+        this.emit({action: 'toggle-mute'})
+    }
     next() {
+        const includes = this.Playlist.includes(this.tracks['sticky'].id)
+        if (!includes) return;
+
         const track = this.Playlist.getNextTrack()
+
+        this.tracks['sticky'] = track;
         this.setTrack('sticky', track.audio)
+        this.saveStorage(track)
+        
+        const trackDetails = this.pick(track)
 
-        window.dispatchEvent(new CustomEvent('AE', {
-            detail: {
-                action: 'track-changed',
-                track: {
-                    thumb:  track.thumb,
-                    title:  track.title,
-                    artist: track.artist
-                }
-            }
-        }))
+        this.emit({
+            action: 'set-track',
+            include: [this.state.lastPlayerType],
+            track: trackDetails
+        })
+        this.emit({action: 'set-play'})
     }
-    prev() {
 
-    }
+
     setTrack(type, audio) {
-        this.lastPlayerType = type
-        if (this.tracks[type] !== audio) {
-            this.audio.src = audio
-        }
+        this.state.lastPlayerType = type
+        this.audio.src = audio
+        
         this.audio.currentTime = 0
         if (this.audio.paused) {
             this.play(type)
         }
     }
+    currentTime(time) {
+        this.audio.currentTime = time
+    }
+    async setStoredTrack() {
+        let track = this.getStorage();
+
+        if (!track) {
+            track = await this.Playlist.getCurrentTrack()
+        }
+        if (!track) return
+
+        const trackDetails = this.pick(track)
+
+        this.emit({
+            action: 'set-track',
+            include: ['sticky'],
+            track: trackDetails
+        })
+    }
 
     // -- Get --
-
     get getCurrentTime() { 
         return this.audio.currentTime 
     }
@@ -138,11 +182,24 @@ export default class AudioEngine {
         return this.tracks[type]?.duration ?? 0
     }
 
-    // -- Set --
-    currentTime(time) {
-        this.audio.currentTime = time
+    // -- Helper methods --
+    emit(details) {
+        window.dispatchEvent(new CustomEvent('AE', {
+            detail: details
+        }))
+    }
+    pick(obj, keys = ['thumb', 'title', 'artist']) {
+        const result = {};
+        if (!obj) return {};
+
+        for (const key of keys) {
+            if (key in obj) result[key] = obj[key]; 
+        }
+
+        return result;
     }
 
+        // Storage
     saveStorage(track) {
         localStorage.setItem('storedTrack', JSON.stringify(track))
     }

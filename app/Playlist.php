@@ -89,7 +89,8 @@ class Playlist extends Database {
     public function getPlaylist(string $playlistId) {
         try {
         $detailsRes = $this->pdo->prepare("SELECT
-        id, title, type
+        id, title, type,
+        (SELECT COUNT(*) FROM playlists_tracks WHERE playlist_id = id) as amount
         FROM playlists
         WHERE id = :id");
         $detailsRes->execute(['id' => $playlistId]);
@@ -99,8 +100,9 @@ class Playlist extends Database {
             return ['success' => false, 'message' => 'Undefined playlist'];
         }     
         $res = $this->pdo->prepare("SELECT
-        pt.position,
-        t.*
+        t.id, t.thumb, t.audio, t.duration, 
+        t.title, t.artist, pt.position
+        
         FROM playlists_tracks pt
         JOIN tracks t ON t.id = pt.track_id
         WHERE pt.playlist_id = :p_id

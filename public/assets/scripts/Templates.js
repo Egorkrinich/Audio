@@ -1,4 +1,4 @@
-import { htmlspecialchars, timeAgo } from "./modules/helper.js"
+import { htmlspecialchars, timeAgo   } from "./modules/helper.js"
 
 export const Templates = {
     trackCard(data) {
@@ -90,18 +90,23 @@ export const Templates = {
         `
     },
     playlistList(tracks) {
-        return tracks.map((track) => {
+        return tracks.map(({id, title, artist, thumb}) => {
             return `
-            <button class="track f-row" data-pl-id="${track.id}">
+            <button class="track f-row" data-pl-id="${id}">
                 <div class="track__thumb">
-                    <img src="${track.thumb}">
+                    <img src="${thumb}">
                 </div>
-                <h3 class="track__title">
-                    ${track.title}
-                </h3>
+                <div class="track__body">
+                    <h3 class="track__title">
+                        ${title}
+                    </h3>
+                    <p class="track__artist">
+                        ${artist}
+                    </p>
+                </div>
             </button>
             `
-        });
+        }).join('');
     }
 }
 

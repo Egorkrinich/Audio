@@ -90,33 +90,33 @@ export class Player {
         if (!this.state['isListenersInited']) {
             window.addEventListener('AE', (e) => {
                 if (this.state['isPlayerDestroyed']) return
-
+                
                 const details = e.detail;
                 if (!details) return;
                 const {action, include, exclude} = details;
                 
                 if (exclude && exclude.includes(this.type)) return
                 if (include && !include.includes(this.type)) return
-
+                
+                
+                
                 switch(action) {
-                    case 'track-ended':
-                        case 'track-started':
+                    case 'set-play':
+                        this.togglePlay(true, true)
+                        this.updateDuration()
+                        this.setProgress(0)
+                    break;
+                    case 'set-pause':
                         this.togglePlay(false, true)
                         this.setProgress(0)
                     break;
-                    case 'play-start':
-                        this.togglePlay(true, true)
-                        this.updateDuration()
-                        this.setProgress(0)
-                    break;
-                    case 'mute-toggled':
+                    case 'toggle-mute':
                         this.getButton('mute')
                         this.controls.mute.classList.toggle('active')
                     break;
-                    case 'sticky-activate':
+                    case 'set-track':
                         this.updateDuration()
-                        
-                        this.togglePlay(true, true)
+                        // this.updateDetails()
                     break;
                 }
             })

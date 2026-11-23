@@ -8,7 +8,7 @@
         <div class="pl-view__details" data-pl-el="details">
 
         </div>
-        <div class="pl-view__track" data-pl-el="list">
+        <div class="pl-view__tracks f-column" data-pl-el="list">
 
         </div>
     </div>

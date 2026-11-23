@@ -2,6 +2,7 @@ import { Templates } from "../Templates.js";
 
 export class Playlist {
     attributes = {
+        playlist: 'data-pl-playlist',
         id: 'data-pl-id',
         el: 'data-pl-el'
     }
@@ -14,10 +15,15 @@ export class Playlist {
         
         this.playlist = null
 
+        this.isPlaylistLoaded = false;
+
+        this.state = {
+            hasPlaylist: false
+        }
+
         this.restorePlaylist()
         this.initListeners()
     }
-
     initListeners() {
         this.list.addEventListener('click', (e) => {
             const btn = e.target.closest(`[${this.attributes.id}]`)
@@ -26,7 +32,6 @@ export class Playlist {
             const tracks = this.playlist.tracks
 
             this.currentIndex = tracks.findIndex(({id}) => id === trackId)
-
             this.saveIndex()
             
             const trackData = tracks.at(this.currentIndex)
@@ -38,77 +43,57 @@ export class Playlist {
                 }
             }))
         })
-
-        window.addEventListener('Track', (e) => {
-            const details = e.detail;
-
-            switch(details.action) {
-                case 'ended':
-                    if (details.type !== 'sticky') return;
-
-                    const hasTrack = this.playlist.tracks
-                    .some(({id}) => id = details.stickyTrack)  
-                    if (!hasTrack) return
-
-                    this.currentIndex++
-                    if (this.currentIndex >= this.playlist.tracks.length) {
-                        this.currentIndex = 0
-                    }
-                    this.saveIndex()
-                    
-                    const trackData = this.playlist.tracks.at(this.currentIndex)
-
-                    window.dispatchEvent(new CustomEvent('Player', {
-                        detail: {
-                            'action': 'set-track',
-                            'type': 'sticky',
-                            'track': trackData
-                        }
-                    }))
-                break;
-            }
-
-        })
     }
     async restorePlaylist() {
         const storage = this.getStorage()
-        this.currentIndex = storage.trackIndex
+        if (!storage) return; 
+
+        this.state.hasPlaylist = true;
+        this.container.classList.add('has-playlist')
+        this.currentIndex = storage.lastIndex || 0;
 
 
-        await this.getPlaylist(storage.id);
+        this.isPlaylistLoaded = this.getPlaylist(storage.id);
+        await this.isPlaylistLoaded;
         this.renderPlaylist()
     }
 
 
     saveIndex() {
         const storage = this.getStorage()
+        if (!storage) return;
+
         storage.lastIndex = this.currentIndex;
         this.saveStorage(storage)
     }
 
     getStorage() {
-        return JSON.parse(localStorage.getItem('storedPlaylist'))
+        try {
+            return JSON.parse(localStorage.getItem('storedPlaylist'))
+        } catch {
+            return null;
+        }
     }
     saveStorage(storage) {
         localStorage.setItem('storedPlaylist', JSON.stringify(storage))
     }
 
+    renderPlaylist() {
+        this.details.innerHTML = Templates.playlistDetails(this.playlist.details)
+        this.list.innerHTML = Templates.playlistList(this.playlist.tracks)
+    }
+
+    // -- Get queries --
     async getPlaylist(id) {
         return fetch(`API/Playlist/getPlaylist?id=${id}`)
         .then((res) => res.json())
         .then((playlist) => { this.playlist = playlist })
     }
-    renderPlaylist() {
-        this.details.innerHTML = Templates.playlistDetails(this.playlist.details)
-        this.list.innerHTML    = Templates.playlistList(this.playlist.tracks)
-    }
 
     // -- Public methods --
     getNextTrack() {
-        if (details.type !== 'sticky') return;
         this.currentIndex++
         const tracks = this.playlist.tracks
-
         if (this.currentIndex >= tracks.length) {
             this.currentIndex = 0
         }
@@ -120,5 +105,16 @@ export class Playlist {
     }
     getPrevTrack() {
 
+    }
+    async getCurrentTrack() {
+        if (this.state.hasPlaylist) return
+        const { lastIndex } = this.getStorage()
+        await this.isPlaylistLoaded;
+        const track = this.playlist.tracks.at(lastIndex)
+        return track;
+    }
+    includes(trackId) {
+        const includes = this.playlist.tracks.some(({id}) => id === trackId)  
+        return includes;
     }
 }

@@ -440,44 +440,6 @@ h2, h3 {
   }
 }
 
-.pl-view {
-  position: fixed;
-  top: 0;
-  right: -270px;
-  bottom: 105px;
-  width: 300px;
-  background: #fff;
-  -webkit-transition: -webkit-transform 0.3s;
-  transition: -webkit-transform 0.3s;
-  transition: transform 0.3s;
-  transition: transform 0.3s, -webkit-transform 0.3s;
-  z-index: var(--menus);
-}
-.pl-view__edge {
-  min-width: 50px;
-  height: 100%;
-  background: red;
-}
-.pl-view__handle {
-  width: 100%;
-  height: 100%;
-}
-.pl-view {
-  color: var(--text-first-inverse);
-}
-.pl-view .track__thumb {
-  width: 100px;
-  height: 100px;
-}
-.pl-view:not(.active):hover {
-  -webkit-transform: translateX(-20px);
-          transform: translateX(-20px);
-}
-.pl-view.active {
-  -webkit-transform: translateX(-270px);
-          transform: translateX(-270px);
-}
-
 #main-content {
   margin-top: calc(var(--header-height) + 10px);
   margin-left: var(--sidebar-full-width);
@@ -624,6 +586,71 @@ h2, h3 {
 .toast.active {
   -webkit-transform: translateX(0);
           transform: translateX(0);
+}
+
+.pl-view {
+  position: fixed;
+  -webkit-box-align: stretch;
+      -ms-flex-align: stretch;
+          align-items: stretch;
+  top: 0;
+  right: 200%;
+  bottom: 105px;
+  width: 320px;
+  border-radius: 30px 0 0 30px;
+  background: #fff;
+  color: var(--text-first-inverse);
+  fill: currentColor;
+  -webkit-transition: -webkit-transform 0.3s;
+  transition: -webkit-transform 0.3s;
+  transition: transform 0.3s;
+  transition: transform 0.3s, -webkit-transform 0.3s;
+  overflow: hidden;
+  z-index: var(--menus);
+}
+.pl-view__content {
+  padding: 10px;
+}
+.pl-view__edge {
+  min-width: 50px;
+  height: 100%;
+  background: red;
+}
+.pl-view__handle {
+  width: 100%;
+  height: 100%;
+}
+.pl-view__details {
+  margin-bottom: calc(var(--margin-first) * 2);
+}
+.pl-view__tracks {
+  gap: 10px;
+}
+.pl-view .track {
+  -webkit-box-align: stretch;
+      -ms-flex-align: stretch;
+          align-items: stretch;
+}
+.pl-view .track__thumb {
+  width: 100px;
+  height: 100px;
+}
+.pl-view .track__thumb img {
+  width: 100%;
+  height: 100%;
+  -o-object-fit: cover;
+     object-fit: cover;
+}
+.pl-view.has-playlist {
+  right: -290px;
+}
+.pl-view:not(.active):hover {
+  -webkit-transform: translateX(-20px);
+          transform: translateX(-20px);
+}
+.pl-view.active {
+  -webkit-transform: translateX(-270px);
+          transform: translateX(-270px);
 }
 
 .header {
