@@ -94,7 +94,7 @@ export default class SPA {
                 await this.runInstance('Player', {
                     instName: 'Player-static',
                     params: {
-                        type: 'static', 
+                        type: 'static',
                         engine: this.instances['AudioEngine']
                     }
                 })

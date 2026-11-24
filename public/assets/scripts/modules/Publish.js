@@ -4,6 +4,7 @@ export class Publish {
         edit:   'editTrack',
         delete: 'deleteTrack',
         get:    'getTrack',
+        folder: 'addFolder'
     }
     attributes = {
         thumb:  'data-publish="thumb"',
@@ -87,6 +88,23 @@ export class Publish {
                 this.sendData(data, this.API.delete)
             }
 
+        },
+
+        onSubmitFolder: (e) => {
+            e.preventDefault()
+            const formData = new FormData()
+            const folder = this.folder.form['folder[]']
+
+            const audioFiles = Array.from(folder.files).filter(file => 
+                file.type.startsWith('audio/') ||
+                /\.(mp3|m4a|wav|wave|flac|ogg|webm)$/i.test(file.name)
+            );
+            audioFiles.forEach((file) => {
+                formData.append('trackFolder[]', file)
+            }) 
+            formData.append('playlist', this.folder.form['playlist'].value)
+
+            this.sendData(formData, this.API.folder)
         }
     }
     constructor() {
@@ -96,6 +114,11 @@ export class Publish {
             els: {}
         }
         this.edit = {
+            form: null,
+            data: {},
+            els: {}
+        }
+        this.folder = {
             form: null,
             data: {},
             els: {}
@@ -114,6 +137,8 @@ export class Publish {
         this.edit.form.addEventListener('change', this.handlers.onChange)
         this.edit.form.addEventListener('submit', this.handlers.onSubmitEdit)
         this.edit.form.addEventListener('click', this.handlers.onDeleteEdit)
+        // -- Upload Folder form --
+        this.folder.form.addEventListener('submit', this.handlers.onSubmitFolder)
 
         // -- Global listeners --
         if (this.status.isInited) return
@@ -133,9 +158,10 @@ export class Publish {
         })
         .then((res) => res.json())
         .then((res) => {
-            window.dispatchEvent(new CustomEvent('toast', {
-                detail: res
-            }))
+            console.log(res)
+            // window.dispatchEvent(new CustomEvent('toast', {
+            //     detail: res
+            // }))
         })
     }
 
@@ -182,8 +208,9 @@ export class Publish {
     }
 
     init() {
-        this.upload.form = document.getElementById(`publish-upload`)
         this.edit.form   = document.getElementById(`publish-edit`)
+        this.upload.form = document.getElementById(`publish-upload`)
+        this.folder.form = document.getElementById(`publish-folder`)
         
         this.initListeners()
     }
@@ -204,6 +231,7 @@ export class Publish {
                 switch (key) {
                     case 'upload':
                     case 'edit': 
+                    case 'folder':
                     return { 'form': null, 'data': {}, 'els': {} }
                     default:
                     return null

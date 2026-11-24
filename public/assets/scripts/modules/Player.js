@@ -1,7 +1,8 @@
 export class Player {
     attributes = { 
-        player: 'data-player',
-        action: 'data-player-action'
+        player:  'data-player',
+        action:  'data-player-action',
+        element: 'data-player-el'
     }
     controls = {
         play: null,
@@ -57,15 +58,15 @@ export class Player {
         // -- Audio Engine --
         this.engine = null
 
-
         // -- Elements --
         this.player = null
         this.timer  = null
 
+        this.detailsEls = {};
+
             // Progress Bar
         this.PB     = null
         this.PBLine = null
-
 
         // -- State & Flags --
 
@@ -78,8 +79,6 @@ export class Player {
             duration: 0
         }
         
-        
-            // Progress bar states
         this.PBTimeout = null
         this.PBRect    = null
     }
@@ -98,8 +97,6 @@ export class Player {
                 if (exclude && exclude.includes(this.type)) return
                 if (include && !include.includes(this.type)) return
                 
-                
-                
                 switch(action) {
                     case 'set-play':
                         this.togglePlay(true, true)
@@ -116,7 +113,7 @@ export class Player {
                     break;
                     case 'set-track':
                         this.updateDuration()
-                        // this.updateDetails()
+                        this.updateDetails(details.track)
                     break;
                 }
             })
@@ -134,6 +131,9 @@ export class Player {
 
 
     togglePlay(forcePlay = null, isVisualOnly = false) {
+        if (this.state['duration'] === 0) {
+            this.updateDuration()
+        }
         this.getButton('play')
         
         if (forcePlay !== null) {
@@ -178,7 +178,7 @@ export class Player {
 
     init({type, engine} = {}) {
         // -- Audio Engine --
-        this.engine = engine
+        this.engine = engine || null
 
 
         // -- Elements --
@@ -190,8 +190,6 @@ export class Player {
         this.PBLine = this.player.querySelector('.player__progress-line')
 
         this.type = type
-
-        this.state['duration'] = this.engine.getTrackDuration(this.type)
 
         this.state['isPlayerDestroyed'] = false
 
@@ -210,7 +208,7 @@ export class Player {
         }
         
         Object.keys(this).forEach(key => {
-            const excludes = ['handlers', 'attributes', 'actions', 'state']
+            const excludes = ['audio', 'handlers', 'attributes', 'actions', 'state']
             if (excludes.includes(key)) return;
 
             this[key] = (() => {
@@ -273,5 +271,26 @@ export class Player {
     }
     updateDuration() {
         this.state['duration'] = this.engine.getTrackDuration(this.type)
+    }
+    updateDetails(details) {
+        Object.entries(details).forEach(([key, value]) => {
+            if (!this.detailsEls[key]) {
+                this.detailsEls[key] = this.player
+                .querySelector(`[${this.attributes.element}="${key}"]`)
+            }
+            switch(key) {
+                case 'thumb':
+                    this.detailsEls[key].src = value;
+                    this.detailsEls[key].alt = `thumb of ${details['title']}`;
+                    this.detailsEls[key].classList.add('active')
+                break;
+                default:
+                    this.detailsEls[key].textContent = value;
+                break;
+            }
+        })
+    }
+    setEngine(engine) {
+        this.engine = engine
     }
 }

@@ -256,6 +256,40 @@ class Track extends Database {
             return ['success' => false, 'message' => 'Unexpected error'];
         }
     }
+    public function uploadFolder(array $rawFiles, array $details): array {
+        $response = ['success' => false, 'errors' => [], 'warnings' => []];
+
+        $uploadedIds = [];
+        $amount = count($rawFiles['name'] ?? []);
+
+        for ($i = 0; $i < $amount; $i++) {
+            $file = [
+                'name'     => $rawFiles['name'][$i],
+                'type'     => $rawFiles['type'][$i],
+                'tmp_name' => $rawFiles['tmp_name'][$i],
+                'error'    => $rawFiles['error'][$i],
+                'size'     => $rawFiles['size'][$i]
+            ];
+            $trackName = pathinfo($file['name'], PATHINFO_FILENAME);
+            $trackDetails = [
+                'title' => $trackName,
+                'duration' => 0
+            ];
+
+            $ext = $this->getMimeExt($file, 'audio');
+
+            if (!$ext['success']) {
+                $response['warnings'][] = $ext['message'];
+                continue;
+            }
+
+            $trackRes = $this->uploadSingleTrack($file, $trackDetails, $ext['ext']);
+
+                    
+            return [$ext, $trackRes];
+            }
+        return [$response];
+    }
 
     public function getTracks(): array {
         try {
@@ -303,7 +337,44 @@ class Track extends Database {
     }
 
 
+    private function uploadSingleTrack(array $file, array $details, string $ext) {     
+        $trackId = $this->getUniqidId('tracks');
 
+
+        $uploadDir = __DIR__ . '/../uploads/tracks/';
+
+        $trackName = $trackId . '.' . $ext;
+
+        $trackHash = md5_file($file['tmp_name']);
+
+        $this->pdo->beginTransaction();
+
+        $res = $this->pdo->prepare('INSERT INTO tracks
+        (id, uid, thumb, audio, title, artist, duration, hash) VALUES
+        (:id, :uid, :thumb, :audio, :title, :artist, :duration, :hash)
+        ');
+
+        $res->execute([
+            'id'       => $trackId,
+            'uid'      => '1',
+            'thumb'    => 'assets/images/default-thumb.jpg',
+            'audio'    => 'uploads/tracks/' . $trackName,
+            'title'    => $details['title'],
+            'artist'   => 'not specified',
+            'duration' => (int) $details['duration'],
+            'hash'     => $trackHash
+        ]);
+
+        $trackMoved = move_uploaded_file($file['tmp_name'], 
+        $uploadDir . $trackName);
+        if (!$trackMoved) {
+            $this->pdo->rollBack();
+            return ['success' => false, 'message' => 'Failed to save video'];
+        }
+        
+        $this->pdo->commit();
+        return ['success' => true, 'trackId' => $trackId];
+    }
     private function removeFile(string $path): bool {
         if (file_exists($path) && is_file($path)) {
             $result = @unlink($path);

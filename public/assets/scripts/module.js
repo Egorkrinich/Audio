@@ -18,16 +18,16 @@ const instances = {
     'Publish':       null,
 }
 new SPA(instances)
+instances['Player-sticky'] = new Player()
+instances['Player-sticky'].init({type: 'sticky'})
 
 instances['Playlist'] = new Playlist()
 instances['AudioEngine'] = new AudioEngine(instances['Playlist'])
 
 
-instances['Player-sticky'] = new Player()
-instances['Player-sticky'].init({
-    type: 'sticky',
-    engine: instances['AudioEngine']
-})
+instances['Player-sticky'].setEngine(instances['AudioEngine'])
+
+
 
 new Menu()
 
@@ -75,10 +75,8 @@ async function initListenPage() {
     instances['Context'].init()
 
     instances['Player-static'] = new Player()
-    instances['Player-static'].init({
-        type: 'static',
-        engine: instances['AudioEngine']
-    })
+    instances['Player-static'].init({type: 'static'})
+    instances['Player-static'].setEngine(instances['AudioEngine'])
 }
 async function initPlaylistPage() {
     const { PlaylistPublish } = await import('./modules/PlaylistPublish.js')

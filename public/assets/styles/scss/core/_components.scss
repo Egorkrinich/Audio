@@ -74,24 +74,15 @@
 }
 
 .player {
-    border-radius: var(--radius-first);
-    background: var(--bg-second);
-
-    &--sticky {
-        position: fixed;
-        bottom: 0;
-        right: 0;
-    }
-
-    &__progress { 
-        padding: 10px;
+    &__progress {
+        padding: var(--padding-first);
 
         &-bar  {
-            background: var(--text-second);
             width: 100%;
             height: 4px;
-
             border-radius: 10px;
+            
+            background: var(--text-second);
             overflow: hidden;
             cursor: pointer;
         }
@@ -106,11 +97,13 @@
             transform: scaleX(0);
         }
     }
-    &__actions  { padding: 15px 10px; }
+    &__artist {
+        color: var(--text-second);
+    }
 
     &__action {
         width: 30px;
-        aspect-ratio: 1;
+        height: 30px;
 
         .player__action-item--inactive { display: block; }
         .player__action-item--active   { display: none;  }
@@ -120,6 +113,42 @@
             .player__action-item--active   { display: block; }
         }
     }
+}
+.player--sticky {
+    $root: '.player';
+
+    position: fixed;
+
+    bottom: 10px;
+    right: 10px;
+    width: 320px;
+    max-height: 150px;
+    padding: 5px;
+    border-radius: var(--radius-first);
+
+    background: var(--bg-second);
+
+
+    #{$root}__header { align-items: stretch; }
+    #{$root}__thumb {
+        width: 70px;
+        height: 70px;
+        margin-right: var(--margin-first);
+        border-radius: var(--radius-first);
+        overflow: hidden;
+        img {
+            display: none;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            
+            &.active { display: block; }
+        }
+
+    }
+
+    #{$root}__progress { padding: 5px }
+    #{$root}__actions { padding: 10px 5px;}
 }
 
 // Buttons types

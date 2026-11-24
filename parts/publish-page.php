@@ -1,3 +1,11 @@
+<?php
+/**
+ * @var array $pageData
+ */
+
+$playlists = $pageData['playlists']
+?>
+
 <form class="edit-track modal" id="publish-edit" data-menu="edit" enctype="multipart/form-data">
 
     <div class="edit-track__header modal__header f-row">
@@ -55,7 +63,8 @@
             Publishment
         </h1>
     </div>
-
+    <div class="publish__forms f-row">
+    
     <form class="up-track f-row" id="publish-upload">
         <div class="up-track__fields">
 
@@ -93,6 +102,34 @@
             <button class="btn--primary" type="submit">Add</button>
         </div>
     </form>
+    
+    <form class="up-track f-row" id="publish-folder">
+        <div class="up-track__fields f-column">
+            <div class="up-track__field">
+                <label for="playlist">Playlist</label>
+                <select name="playlist" class="input--primary">
+                    <option value="none">Без плейлиста</option>
+                    <?php foreach ($playlists as $playlist): ?>
+                        <option value="<?= $playlist['id'] ?>">
+                          <?= htmlspecialchars($playlist['title']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="up-track__field f-column">
+                <label for="folder">Tracks folder</label>
+                <input name="folder[]" webkitdirectory multiple
+                accept="audio/*" type="file">
+                <audio class="up-track__player" data-publish="track" controls></audio>
+            </div>
+            
+            <button class="btn--primary" type="submit">Add</button>
+        </div>
+    </form>
+    
+    </div>
+
 
     <div class="publish__body grid-container" id="track-feed-container"></div>
 </div>

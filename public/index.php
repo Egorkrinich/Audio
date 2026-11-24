@@ -59,6 +59,23 @@ if (str_starts_with($path, 'API')) {
 
                     echo json_encode($res);
                 exit;
+                case 'addFolder':
+                    if (empty($_POST) || empty($_FILES)) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => [
+                                $_POST, $_FILES
+                            ]
+                        ]);
+                        exit;
+                    };
+                    $details = [
+                        'duration' => $_POST['playlist']
+                    ];
+                    $res = $dbTrack->uploadFolder($_FILES['trackFolder'],  $details);
+
+                    echo json_encode($res);
+                exit;
                 case 'editTrack':
                     if (empty($_POST) && empty($_FILES)) {
                         echo json_encode([
@@ -233,6 +250,12 @@ switch ($path) {
         $pageFile = 'home-page.php';
     break;
     case 'publish':
+        $dbPlaylist = new Playlist();
+
+        $pageData['playlists'] = $dbPlaylist->getPlaylistsModal();
+
+
+
         $pageFile = 'publish-page.php';
     break;
     case 'listen':        
@@ -240,6 +263,7 @@ switch ($path) {
         $id = $_GET['track'];
 
         $pageData['track'] = $dbTrack->getTrack($id);
+        
         
         $pageFile = 'listen-page.php';
     break;

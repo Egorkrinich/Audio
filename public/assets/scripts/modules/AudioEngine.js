@@ -19,7 +19,10 @@ export default class AudioEngine {
     }
     initListeners() {
         this.audio.addEventListener('ended', () => {
-            this.emit({action: 'set-pause'})
+            this.emit({
+                action: 'set-pause',
+                include: [this.state.lastPlayerType]
+            })
             
             if (this.state.lastPlayerType !== 'sticky') return
             setTimeout(() => { this.next() }, 1000)
@@ -138,7 +141,10 @@ export default class AudioEngine {
             include: [this.state.lastPlayerType],
             track: trackDetails
         })
-        this.emit({action: 'set-play'})
+        this.emit({
+            action: 'set-play',
+            include: [this.state.lastPlayerType]
+        })
     }
 
 
@@ -164,11 +170,13 @@ export default class AudioEngine {
 
         const trackDetails = this.pick(track)
 
-        this.emit({
-            action: 'set-track',
-            include: ['sticky'],
-            track: trackDetails
-        })
+        setTimeout(() => {
+            this.emit({
+                action: 'set-track',
+                include: ['sticky'],
+                track: trackDetails
+            })
+        }, 0)
     }
 
     // -- Get --
