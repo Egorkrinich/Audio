@@ -1,12 +1,15 @@
+import { getElement, emit } from "./helper.js"
+
 export class Publish {
     API = {
         add:    'addTrack',
         edit:   'editTrack',
         delete: 'deleteTrack',
         get:    'getTrack',
-        folder: 'addFolder'
+        folder: 'uploadFolder'
     }
     attributes = {
+        el: 'data-publish-el',
         thumb:  'data-publish="thumb"',
         track:  'data-publish="track"',
         delete: 'data-publish="delete"'
@@ -32,14 +35,14 @@ export class Publish {
             switch (inp.name) {
                 case 'thumb':
                     if (!els['thumb']) {
-                        els.thumb = form.querySelector(`[${this.attributes.thumb}]`)
+                        els.thumb = form.querySelector(`[${this.attributes.el}="thumb"]`)
                     }
                     if (!els['thumb']) return
                     els.thumb.src = data['thumb']
                 break;
                 case 'track':
                     if (!els['track']) {
-                        els.track = form.querySelector(`[${this.attributes.track}]`)
+                        els.track = form.querySelector(`[${this.attributes.el}="track"]`)
                     }
                     if (!els['track']) return
                     els.track.src = data['track'];
@@ -92,19 +95,22 @@ export class Publish {
 
         onSubmitFolder: (e) => {
             e.preventDefault()
-            const formData = new FormData()
-            const folder = this.folder.form['folder[]']
+            const {form, data} = this.folder;
+            const folder = form.querySelector(`[${this.attributes.el}="folder"]`)
 
-            const audioFiles = Array.from(folder.files).filter(file => 
+            data.folder = Array.from(folder.files).filter(file => 
                 file.type.startsWith('audio/') ||
                 /\.(mp3|m4a|wav|wave|flac|ogg|webm)$/i.test(file.name)
             );
-            audioFiles.forEach((file) => {
-                formData.append('trackFolder[]', file)
-            }) 
-            formData.append('playlist', this.folder.form['playlist'].value)
+            const playlistId = form.playlist.value
 
-            this.sendData(formData, this.API.folder)
+            data.playlistId = playlistId
+
+
+            data.chunkIndex = 0;
+            data.chunkSize = 10;
+            data.folderLength = data.folder.length;
+            this.getFolderChunk()
         }
     }
     constructor() {
@@ -158,10 +164,28 @@ export class Publish {
         })
         .then((res) => res.json())
         .then((res) => {
-            console.log(res)
-            // window.dispatchEvent(new CustomEvent('toast', {
-            //     detail: res
-            // }))
+             console.log(res)
+            switch(API) {
+                
+                case this.API.folder:
+                    const {form, data, els} = this.folder;
+
+                    const uploaded = Math.min((data.chunkIndex * data.chunkSize)
+                    + data.chunkSize, data.folderLength);
+
+                    const percent = Math.round((uploaded / data.folderLength) * 100);
+                    const progress = getElement(
+                        form, 'progress', els, `[${this.attributes.el}="progress"]`
+                    )
+
+                    this.updateProgress(progress, percent)
+                    // emit('Toast', res);
+                   
+
+                    data.chunkIndex++
+                    this.getFolderChunk();
+                break;
+            }
         })
     }
 
@@ -179,7 +203,7 @@ export class Publish {
             data.isThumbChanged = false
 
             if (!els.thumb) {
-                els.thumb = form.querySelector(`[${this.attributes.thumb}]`)
+                els.thumb = form.querySelector(`[${this.attributes.el}="thumb"]`)
             }
             if (els.thumb) {
                 els.thumb.src = BASE_URL + track.thumb
@@ -238,5 +262,32 @@ export class Publish {
                 }
             })()
         });
+    }
+    updateProgress(element, percent) {
+        if (!element) return;
+        const clamped = Math.max(0, Math.min(100, percent)); 
+        element.style.transform = `scaleX(${clamped}%)`;
+    }
+    async getFolderChunk() {
+        const data = this.folder.data;
+
+        const chunkSize = data.chunkSize;
+        const start = data.chunkIndex * chunkSize;
+
+        if (start >= data.folderLength) {
+            return;
+        }
+
+        const chunk = data.folder.slice(start, start + chunkSize);
+        const formData = new FormData();
+        
+        for (const track of chunk) {
+            const duration = await this.getMediaDuration(track);
+            formData.append('folder[]', track);
+            formData.append('playlist', data.playlistId);
+            formData.append('durations[]', duration);
+        }
+
+        this.sendData(formData, this.API.folder)
     }
 }

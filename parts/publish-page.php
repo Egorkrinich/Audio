@@ -6,7 +6,8 @@
 $playlists = $pageData['playlists']
 ?>
 
-<form class="edit-track modal" id="publish-edit" data-menu="edit" enctype="multipart/form-data">
+<form class="edit-track modal" id="publish-edit" data-menu="edit" 
+    enctype="multipart/form-data">
 
     <div class="edit-track__header modal__header f-row">
         <button class="modal__close" data-menu-btn="edit" type="button">
@@ -46,7 +47,7 @@ $playlists = $pageData['playlists']
         <div class="edit-track__fields">
             <div class="edit-track__field f-column">
                 <div class="edit-track__thumb">
-                    <img src="assets/images/test.png" alt="" data-publish="thumb">
+                    <img src="assets/images/test.png" alt="" data-publish-el="thumb">
                 </div>
                 <label for="thumb">Thumb</label>
                 <input name="thumb" type="file" accept="image/*">
@@ -69,13 +70,12 @@ $playlists = $pageData['playlists']
         <div class="up-track__fields">
 
             <div class="up-track__thumb">
-                <img src="assets/images/test.png" alt="" data-publish="thumb">
+                <img src="assets/images/test.png" alt="" data-publish-el="thumb">
             </div>
 
             <div class="up-track__field f-column">
                 <label for="thumb">Thumb</label>
-                <input name="thumb" type="file"
-                accept="image/*" required>
+                <input name="thumb" type="file" accept="image/*" required>
             </div>
 
         </div>
@@ -96,7 +96,7 @@ $playlists = $pageData['playlists']
             <div class="up-track__field f-column">
                 <label for="track">Track</label>
                 <input name="track" type="file" accept="audio/*" required>
-                <audio class="up-track__player" data-publish="track" controls></audio>
+                <audio class="up-track__player" data-publish-el="track" controls></audio>
             </div>
             
             <button class="btn--primary" type="submit">Add</button>
@@ -108,7 +108,7 @@ $playlists = $pageData['playlists']
             <div class="up-track__field">
                 <label for="playlist">Playlist</label>
                 <select name="playlist" class="input--primary">
-                    <option value="none">Без плейлиста</option>
+                    <option value="none">none</option>
                     <?php foreach ($playlists as $playlist): ?>
                         <option value="<?= $playlist['id'] ?>">
                           <?= htmlspecialchars($playlist['title']) ?>
@@ -120,11 +120,14 @@ $playlists = $pageData['playlists']
             <div class="up-track__field f-column">
                 <label for="folder">Tracks folder</label>
                 <input name="folder[]" webkitdirectory multiple
-                accept="audio/*" type="file">
-                <audio class="up-track__player" data-publish="track" controls></audio>
+                accept="audio/*" type="file" data-publish-el="folder">
+                <audio class="up-track__player" data-publish-el="track" controls></audio>
             </div>
             
             <button class="btn--primary" type="submit">Add</button>
+            <div class="progressBar">
+                <div class="progressLine" data-publish-el="progress"></div>
+            </div>
         </div>
     </form>
     

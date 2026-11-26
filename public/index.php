@@ -59,7 +59,7 @@ if (str_starts_with($path, 'API')) {
 
                     echo json_encode($res);
                 exit;
-                case 'addFolder':
+                case 'uploadFolder':
                     if (empty($_POST) || empty($_FILES)) {
                         echo json_encode([
                             'success' => false,
@@ -69,10 +69,51 @@ if (str_starts_with($path, 'API')) {
                         ]);
                         exit;
                     };
-                    $details = [
-                        'duration' => $_POST['playlist']
-                    ];
-                    $res = $dbTrack->uploadFolder($_FILES['trackFolder'],  $details);
+                    if (!isset($_POST['durations']) || empty($_POST['durations'])) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => 'Error 2'
+                        ]);
+                        exit;
+                    }
+                    $playlistId = trim($_POST['playlist'] ?? '') ?: false;
+                    if (!$playlistId) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => 'Error 3' 
+                        ]);
+                        exit;
+                    }
+                    $dbPlaylist = null;
+                    $hasPlaylist = $playlistId && $playlistId !== 'none';
+                    if ($hasPlaylist) {
+                        $dbPlaylist = new Playlist();
+                        $playlistDetails = $dbPlaylist->findPlaylist($playlistId);
+                        
+                        if (!$playlistDetails['success']) {
+                            return $playlistDetails;
+                        }
+                    }
+
+                    $details = ['durations' => $_POST['durations']];
+                    $res = $dbTrack->uploadFolder($_FILES['folder'], $details);
+                    if (!$res['success']) {
+                        echo json_encode($res);
+                        exit;
+                    }
+
+                    if ($hasPlaylist) {
+                        if (!$dbPlaylist) $dbPlaylist = new Playlist();
+                        $uploadedIds = array_column($res['uploaded'], 'id');
+                        $playlistRes = $dbPlaylist->addToPlaylistFolder(
+                            $playlistId, [
+                                'uploaded' => $uploadedIds,
+                                'lastPos'  => $playlistDetails['lastPos']
+                            ]
+                        );
+                        echo json_encode([$playlistRes, $uploadedIds, $playlistDetails['lastPos']]);
+                        exit;
+                    }
 
                     echo json_encode($res);
                 exit;

@@ -81,17 +81,21 @@ h1 {
   font-size: 1.7em;
 }
 
-h2, h3 {
+h2 {
   font-size: 1.5em;
 }
 
-@media (max-width: 500px) {
-  body {
-    font-size: 1.4rem;
-  }
+h3 {
+  font-size: 1.3em;
 }
+
+h4 {
+  font-size: 1.1em;
+}
+
 :root {
   --header-height: 50px;
+  --player-height: 150px;
   --sidebar-width: 70px;
   --sidebar-full-width: calc(var(--sidebar-width) + (var(--margin-first) * 2));
   --sidebar-height: 55px;
@@ -212,15 +216,15 @@ h2, h3 {
 }
 
 .track-card {
+  max-width: 200px;
   -webkit-transition: -webkit-transform 0.3s;
   transition: -webkit-transform 0.3s;
   transition: transform 0.3s;
   transition: transform 0.3s, -webkit-transform 0.3s;
-  max-width: 200px;
 }
 .track-card__thumb {
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 1/1;
   border-radius: var(--radius-first);
   overflow: hidden;
 }
@@ -245,17 +249,26 @@ h2, h3 {
   border-radius: var(--radius-first);
 }
 .track-card__title {
+  display: -webkit-box;
+  min-width: 0;
   font-size: 1.2em;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+.track-card__artist {
+  color: var(--text-second);
+  font-size: 0.9em;
 }
 .track-card__right {
   margin-left: auto;
 }
-.track-card__artist {
-  color: var(--text-second);
-}
 .track-card:hover {
-  -webkit-transform: scale(0.98);
-          transform: scale(0.98);
+  -webkit-transform: scale(0.95);
+          transform: scale(0.95);
 }
 
 .player__progress {
@@ -305,7 +318,7 @@ h2, h3 {
   bottom: 10px;
   right: 10px;
   width: 320px;
-  max-height: 150px;
+  height: var(--player-height);
   padding: 5px;
   border-radius: var(--radius-first);
   background: var(--bg-second);
@@ -625,7 +638,7 @@ h2, h3 {
           align-items: stretch;
   top: 0;
   right: 200%;
-  bottom: 300px;
+  bottom: calc(var(--player-height) + var(--margin-first) * 2);
   width: 320px;
   border-radius: 30px 0 0 30px;
   background: #fff;
@@ -638,9 +651,6 @@ h2, h3 {
   overflow: hidden;
   z-index: var(--menus);
 }
-.pl-view__content {
-  padding: 10px;
-}
 .pl-view__edge {
   min-width: 50px;
   height: 100%;
@@ -650,18 +660,48 @@ h2, h3 {
   width: 100%;
   height: 100%;
 }
+.pl-view__content {
+  width: 100%;
+}
+.pl-view__details, .pl-view__tracks {
+  padding: var(--padding-first);
+}
 .pl-view__details {
-  margin-bottom: calc(var(--margin-first) * 2);
+  margin-bottom: var(--margin-first);
 }
 .pl-view__tracks {
+  overflow-y: auto;
   gap: 10px;
 }
 .pl-view .track {
   -webkit-box-align: stretch;
       -ms-flex-align: stretch;
           align-items: stretch;
+  text-align: left;
+  gap: var(--gap-first);
+  -webkit-transition: -webkit-transform 0.3s;
+  transition: -webkit-transform 0.3s;
+  transition: transform 0.3s;
+  transition: transform 0.3s, -webkit-transform 0.3s;
+}
+.pl-view .track__title {
+  display: -webkit-box;
+  min-width: 0;
+  font-size: 1.2em;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+.pl-view .track__artist {
+  color: var(--text-second);
+  font-size: 0.9em;
 }
 .pl-view .track__thumb {
+  -ms-flex-negative: 0;
+      flex-shrink: 0;
   width: 100px;
   height: 100px;
 }
@@ -670,6 +710,10 @@ h2, h3 {
   height: 100%;
   -o-object-fit: cover;
      object-fit: cover;
+}
+.pl-view .track:hover {
+  -webkit-transform: translateX(-10px);
+          transform: translateX(-10px);
 }
 .pl-view.has-playlist {
   right: -290px;
@@ -763,6 +807,25 @@ h2, h3 {
   aspect-ratio: 1;
   margin-bottom: var(--margin-first);
   background: var(--text-first);
+}
+
+.progressBar {
+  height: 4px;
+  width: 100%;
+  z-index: 100;
+}
+.progressBar .progressLine {
+  height: 100%;
+  width: 100%;
+  background: red;
+  -webkit-transform: scaleX(0%);
+          transform: scaleX(0%);
+  -webkit-transform-origin: left;
+          transform-origin: left;
+  -webkit-transition: -webkit-transform 0.5s;
+  transition: -webkit-transform 0.5s;
+  transition: transform 0.5s;
+  transition: transform 0.5s, -webkit-transform 0.5s;
 }
 
 .track-view {

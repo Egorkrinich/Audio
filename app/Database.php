@@ -15,8 +15,7 @@ class Database {
         $this->password);
     }
     public function initTracks() {
-        $res = $this->pdo->prepare('
-        CREATE TABLE tracks (
+        $res = $this->pdo->prepare('CREATE TABLE tracks (
         id VARCHAR(25) NOT NULL PRIMARY KEY,
         uid VARCHAR(25) NOT NULL,
         thumb VARCHAR(255) NOT NULL,

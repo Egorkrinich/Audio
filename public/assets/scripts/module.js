@@ -7,7 +7,6 @@ import Toast        from './modules/Toast.js';
 import { Playlist } from './modules/Playlist.js';
 
 new Toast()
-
 const currentURL = window.location.origin + window.location.pathname
 let cleanPath = currentURL.replace(BASE_URL, '').trim() || 'home'
 

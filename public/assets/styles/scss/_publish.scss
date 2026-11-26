@@ -41,3 +41,18 @@
         background: var(--text-first);
     }
 }
+
+.progressBar {
+    height: 4px;
+    width: 100%;
+    z-index: 100;
+
+    .progressLine {
+        height: 100%;
+        width: 100%;
+        background: red;
+        transform: scaleX(0%);
+        transform-origin: left;
+        transition: transform 0.5s;
+    }
+}

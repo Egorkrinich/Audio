@@ -225,6 +225,7 @@ class Track extends Database {
             }
             
             foreach ([$details['thumb'], $details['audio']] as $file) {
+                if (str_starts_with($file, 'assets')) continue;
                 $path = __DIR__ . '/../' . $file;
                 $delPath = $path . '.del';
 
@@ -233,7 +234,7 @@ class Track extends Database {
                 } else {
                     $this->pdo->rollBack();
                     return [
-                        'success' => true, 
+                        'success' => false, 
                         'message' => 'Failed to delete track files'
                     ];
                 }
@@ -256,12 +257,11 @@ class Track extends Database {
             return ['success' => false, 'message' => 'Unexpected error'];
         }
     }
-    public function uploadFolder(array $rawFiles, array $details): array {
-        $response = ['success' => false, 'errors' => [], 'warnings' => []];
+    public function uploadFolder(array $rawFiles, array $details) {
+        $uploadedTracks = [];
+        $errors = [];
 
-        $uploadedIds = [];
         $amount = count($rawFiles['name'] ?? []);
-
         for ($i = 0; $i < $amount; $i++) {
             $file = [
                 'name'     => $rawFiles['name'][$i],
@@ -272,23 +272,42 @@ class Track extends Database {
             ];
             $trackName = pathinfo($file['name'], PATHINFO_FILENAME);
             $trackDetails = [
-                'title' => $trackName,
-                'duration' => 0
+                'title'    => $trackName,
+                'duration' => $details['durations'][$i]
             ];
 
             $ext = $this->getMimeExt($file, 'audio');
 
             if (!$ext['success']) {
-                $response['warnings'][] = $ext['message'];
+                $errors[] = [
+                    'title' => $trackName,
+                    'message' => $ext['message']
+                ];
                 continue;
             }
 
             $trackRes = $this->uploadSingleTrack($file, $trackDetails, $ext['ext']);
+            if (!$trackRes['success']) {
+                $errors[] = [
+                    'title' => $trackName,
+                    'message' => $trackRes['message']
+                ];
+                continue;
+            }
 
                     
-            return [$ext, $trackRes];
-            }
-        return [$response];
+            $uploadedTracks[] = [
+                'name' => $trackName,
+                'id' => $trackRes['trackId']
+            ];
+        }
+
+
+        return [
+            'success'  => true,
+            'uploaded' => $uploadedTracks,
+            'errors'   => $errors
+        ];
     }
 
     public function getTracks(): array {
@@ -339,7 +358,6 @@ class Track extends Database {
 
     private function uploadSingleTrack(array $file, array $details, string $ext) {     
         $trackId = $this->getUniqidId('tracks');
-
 
         $uploadDir = __DIR__ . '/../uploads/tracks/';
 

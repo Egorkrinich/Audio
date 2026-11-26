@@ -116,4 +116,55 @@ class Playlist extends Database {
             return ['success' => false, 'message' => 'Unexpected error'];
         }
     }
+    public function findPlaylist(string $id) {
+        $res = $this->pdo->prepare("SELECT
+        id,
+        (SELECT IFNULL(MAX(position), 0) 
+        FROM playlists_tracks 
+        WHERE playlist_id = id) AS last_pos
+        FROM playlists
+        WHERE id = :id");
+        $res->execute(['id' => $id]);
+
+        $details = $res->fetch(PDO::FETCH_ASSOC);
+        if (!$details) {
+            return [
+                'success' => false,
+                'message' => 'Undefined playlist or access denied'
+            ];
+        }
+
+        return [
+            'success' => true,
+            'id' => $id,
+            'lastPos' => $details['last_pos'],
+        ];
+    }
+    public function addToPlaylistFolder(string $id, array $details): array {
+        $rows = [];
+        $params = [];
+
+        $position = $details['lastPos'] + 1;
+        $index = 1;
+        foreach ($details['uploaded'] as $uploadedId) {
+            $rows[] = "(:p{$index}, :t{$index}, :pos{$index})";
+            
+
+            $params["p{$index}"]   = $id;
+            $params["t{$index}"]   = $uploadedId;
+            $params["pos{$index}"] = $position;
+
+            $position++;
+            $index++;
+        }
+        $ins = $this->pdo->prepare("INSERT INTO playlists_tracks 
+        (playlist_id, track_id, position)
+        VALUES " . implode(', ', $rows));
+        $ins->execute($params);
+
+        if (!$ins->rowCount()) {
+            return ['success' => false];
+        }
+        return ['success' => true];
+    }
 }

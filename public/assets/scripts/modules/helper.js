@@ -52,3 +52,12 @@ export const ops = {
     '+': (a, b) => a + b, 
     '-': (a, b) => a - b 
 }
+
+export function getElement(parent, key, obj, selector) {
+    return (obj[key] ??= parent.querySelector(selector))
+}
+export function emit(event, details) {
+    window.dispatchEvent(new CustomEvent(event, {
+        detail: details
+    }))
+}
