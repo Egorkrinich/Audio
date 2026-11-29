@@ -1,58 +1,87 @@
 .publish {
-    & > * { 
-        padding-inline: var(--padding-first);
-    }
     &__header {
         padding-bottom: var(--padding-first);
         margin-bottom: calc(var(--margin-first) + 5px);
         border-bottom: 1px solid var(--border-first);
     }
-}
-
-.up-track {
-    align-items: stretch;
-    margin-bottom: calc(var(--margin-first) + 5px);
-
-    &__thumb {
-        max-width: 250px;
-        aspect-ratio: 1;
-        margin-bottom: var(--margin-first);
-
-        background: #474747;
+    & > * { 
+        padding-inline: var(--padding-first);
     }
-    &__fields:nth-child(2) {
-        gap: var(--gap-first);
-    }
-    &__player {
-        display: none;
-        margin-top: var(--margin-first);
-    }
-}
 
-.edit-track {
-    &__fields:nth-child(1) { gap: var(--gap-first); }
-    &__body {
+    &__forms {
         align-items: stretch;
-    }
-    &__thumb {
-        width: 250px;
-        aspect-ratio: 1;
-        margin-bottom: var(--margin-first);
-        background: var(--text-first);
+        gap: var(--gap-first);
+        margin-bottom: calc( var(--margin-first) * 2);
     }
 }
 
-.progressBar {
-    height: 4px;
-    width: 100%;
-    z-index: 100;
 
-    .progressLine {
-        height: 100%;
-        width: 100%;
-        background: red;
-        transform: scaleX(0%);
-        transform-origin: left;
-        transition: transform 0.5s;
+:where(.publish-page) {
+    .upload {
+        &__title {
+            margin-bottom: var(--margin-first)
+        }
+        &__body {
+            align-items: stretch;
+        }
+        &__thumb {
+            max-width: 250px;
+            aspect-ratio: 1;
+            background: #474747;
+
+            img {
+                width: 100%;
+                height: 100%;
+
+                object-fit: cover;
+            }
+        }
+        &__player {
+            display: none;
+            margin-top: var(--margin-first);
+        }
+    }
+
+    .edit {
+        &__body {
+            align-items: stretch;
+        }
+        &__thumb {
+            width: 250px;
+            aspect-ratio: 1;
+            margin-bottom: var(--margin-first);
+            background: var(--text-first);
+
+            img {
+                width: 100%;
+                height: 100%;
+
+                object-fit: cover;
+            }
+        }
+
+        &__delete {
+            margin-top: auto;
+            background: red;
+        }
+    }
+
+    .folder {
+        &__title {
+            margin-bottom: var(--margin-first)
+        }
+        &__progress {
+            width: 100%;
+            height: 4px;
+        }
+        &__progress-line {
+            height: 100%;
+            width: 100%;
+
+            background: red;
+            transform: scaleX(0%);
+            transform-origin: left;
+            transition: transform 0.5s;
+        }
     }
 }

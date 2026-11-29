@@ -10,7 +10,7 @@
     
     --margin-first: 10px;
     --padding-first: 10px;
-    --radius-first: 10px;
+    --radius-first: 8px;
     --gap-first: 10px;
 
     // z-index
@@ -19,13 +19,12 @@
     --overlay: 90;
 }
 :root {    
-    --bg-first: #111111;
-    // --bg-first: #c0bebe;
-    --bg-second: #0D0D0D;
-    --bg-third: #1d1d1f;
-    --bg-fourth: #17171b;
+    --bg-100: #0a0a0a;
+    --bg-100-alt: #111111;
+    --bg-200: #171718;
+    --bg-200-alt: #17171b;
 
-    --bg-first-inverse: #fff;
+    --bg-100-inverse: #fff;
 
 
     --text-first: #f1f1f1;
@@ -35,13 +34,16 @@
     --text-first-inverse: #000;
 
 
-    --border-first: #6e6e6e;
+    --border-first: #3d3d3d;
     --border-colored: #0084ff;
 
 
-    --bg-first-effect: rgba(255, 255, 255, 0.1);
-    --bg-first-effect-inverse: rgba(0, 0, 0, 0.4);
+    --bg-100-effect: rgba(255, 255, 255, 0.1);
+    --bg-100-effect-inverse: rgba(0, 0, 0, 0.4);
 
-    --bg-first-hover: rgba(255, 255, 255, 0.2);
-    --bg-first-hover-inverse: rgba(0, 0, 0, 0.4);
+    --bg-100-hover: rgba(255, 255, 255, 0.2);
+    --bg-100-hover-inverse: rgba(0, 0, 0, 0.4);
+}
+:root.accent {
+
 }

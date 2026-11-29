@@ -25,12 +25,12 @@
             margin-bottom: auto;
             border-radius: var(--radius-first);
 
-            background: var(--bg-second);
+            background: var(--bg-100-alt);
         }
         
         &__progress, &__actions {
             border-radius: var(--radius-first);
-            background: var(--bg-second);
+            background: var(--bg-100-alt);
         }
         &__actions {
             padding: calc(var(--padding-first) * 1.5) var(--padding-first);

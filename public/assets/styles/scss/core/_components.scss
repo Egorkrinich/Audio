@@ -13,7 +13,7 @@
     min-width: 30px;
     min-height: 30px;
 
-    background: var(--bg-first-inverse);
+    background: var(--bg-100-inverse);
     border-radius: 50%;
     overflow: hidden;
     user-select: none;
@@ -58,7 +58,7 @@
         margin-top: var(--margin-first);
         padding: calc(var(--padding-first) / 2) var(--padding-first);
 
-        background: var(--bg-third);
+        background: var(--bg-200);
         border-radius: var(--radius-first);
     }
     &__title { 
@@ -138,7 +138,8 @@
     padding: 5px;
     border-radius: var(--radius-first);
 
-    background: var(--bg-second);
+    background: var(--bg-100-alt);
+    z-index: var(--over-content);
 
 
     #{$root}__header { align-items: stretch; }
@@ -173,14 +174,14 @@
     padding: 15px 20px;
 
     -webkit-tap-highlight-color: transparent;
-    background: var(--bg-first-inverse);
+    background: var(--bg-100-inverse);
     fill: var(--text-first-inverse);
     color: var(--text-first-inverse);
     font-size: 14px;
     font-weight: 600;
     letter-spacing: 0.4px;
 
-    border-radius: 20px;
+    border-radius: calc(var(--radius-first) * 1.5);
 
     
     &::before {
@@ -188,7 +189,7 @@
         position: absolute;
         inset: 0;
 
-        background: var(--bg-first-hover-inverse);
+        background: var(--bg-100-hover-inverse);
         border-radius: inherit;
         pointer-events: none;
         transition: opacity 0.3s, transform 0.3s;
@@ -207,12 +208,12 @@
 .btn--secondary {
     @extend .btn--primary;
 
-    background: var(--bg-second);
+    background: var(--bg-100-alt);
     fill: var(--text-first);
     color: var(--text-first);
     font-weight: 500;
 
-    &::before { background: var(--bg-first-hover); }
+    &::before { background: var(--bg-100-hover); }
 }
 
 // Input types
@@ -220,16 +221,44 @@
 .input--primary {
     max-width: 500px;
     width: 100%;
-    padding: 3px 5px;
+    padding: 5px 10px;
 
     border-radius: var(--radius-first);
     border: 1px solid var(--border-first);
-    background: var(--bg-third);
-    transition: border-color 0.3s;
+    background: var(--bg-100-alt);
+    transition: border-color 0.3s, background-color 0.3s;
 
     &::placeholder { color: var(--text-second); }
-    &:focus { border-color: var(--border-colored); }
-    &:hover { border-color: var(--border-colored); }
+    &:focus { 
+        border-color: var(--border-colored);
+        background-color: var(--bg-100);
+    }
+    &:hover { 
+        border-color: var(--border-colored); 
+        background-color: var(--bg-100);
+    }
+}
+
+.input--file {
+    color: var(--text-first);
+
+
+    &::file-selector-button {
+        padding: 10px 15px;
+        border-radius: var(--radius-first);
+
+        background-color: var(--bg-100-alt);
+        color: var(--text-first);
+        border: 1px solid var(--border-first);
+        transition: background-color 0.3s, border-color 0.2s;
+        cursor: pointer;
+    
+        &:hover {
+            background-color: var(--bg-100);
+            border-color: var(--border-colored);
+        }
+    }
+    
 }
 
 // General modal menu
@@ -245,7 +274,7 @@
     margin: auto;
 
     border-radius: 10px;
-    background: var(--bg-second);
+    background: var(--bg-200);
     
     z-index: var(--menus);
     
@@ -282,4 +311,16 @@
         height: 100dvh;
         border-radius: 0;
     }
-} 
+}
+
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-first);
+
+    & > div label {
+        display: block;
+        padding-left: 10px;
+        margin-bottom: calc(var(--margin-first) / 2);
+    }
+}

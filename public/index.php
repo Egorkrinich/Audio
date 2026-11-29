@@ -23,7 +23,7 @@ if (str_starts_with($path, 'API')) {
                 $Validation = new Validation();
 
                 switch ($action) {
-                case 'addTrack':
+                case 'uploadTrack':
                     if (empty($_POST) || empty($_FILES)) {
                         echo json_encode([
                             'success' => false,
@@ -55,7 +55,7 @@ if (str_starts_with($path, 'API')) {
                     $data['thumb'] = $_FILES['thumb'] ?? [];
 
 
-                    $res = $dbTrack->addTrack($data);
+                    $res = $dbTrack->uploadTrack($data);
 
                     echo json_encode($res);
                 exit;
@@ -63,9 +63,7 @@ if (str_starts_with($path, 'API')) {
                     if (empty($_POST) || empty($_FILES)) {
                         echo json_encode([
                             'success' => false,
-                            'message' => [
-                                $_POST, $_FILES
-                            ]
+                            'message' => 'Error 1'
                         ]);
                         exit;
                     };
@@ -76,6 +74,8 @@ if (str_starts_with($path, 'API')) {
                         ]);
                         exit;
                     }
+
+                    
                     $playlistId = trim($_POST['playlist'] ?? '') ?: false;
                     if (!$playlistId) {
                         echo json_encode([
@@ -84,14 +84,19 @@ if (str_starts_with($path, 'API')) {
                         ]);
                         exit;
                     }
+
+
                     $dbPlaylist = null;
                     $hasPlaylist = $playlistId && $playlistId !== 'none';
+                    
+                    $playlistInfo = null;
                     if ($hasPlaylist) {
                         $dbPlaylist = new Playlist();
-                        $playlistDetails = $dbPlaylist->findPlaylist($playlistId);
+                        $playlistInfo = $dbPlaylist->findPlaylist($playlistId);
                         
-                        if (!$playlistDetails['success']) {
-                            return $playlistDetails;
+                        if (!$playlistInfo['success']) {
+                            echo json_encode($playlistInfo);
+                            exit;
                         }
                     }
 
@@ -105,13 +110,12 @@ if (str_starts_with($path, 'API')) {
                     if ($hasPlaylist) {
                         if (!$dbPlaylist) $dbPlaylist = new Playlist();
                         $uploadedIds = array_column($res['uploaded'], 'id');
-                        $playlistRes = $dbPlaylist->addToPlaylistFolder(
+                        $playlistRes = $dbPlaylist->addFolderToPlaylist(
                             $playlistId, [
-                                'uploaded' => $uploadedIds,
-                                'lastPos'  => $playlistDetails['lastPos']
-                            ]
-                        );
-                        echo json_encode([$playlistRes, $uploadedIds, $playlistDetails['lastPos']]);
+                            'uploaded' => $uploadedIds,
+                            'lastPos'  => $playlistInfo['lastPos']
+                        ]);
+                        echo json_encode([$res, $playlistRes]);
                         exit;
                     }
 
@@ -259,6 +263,51 @@ if (str_starts_with($path, 'API')) {
 
                     echo json_encode($playlist);
                 exit;
+                case 'getUserPlaylists':
+                    $playlists = $dbPlaylist->getUserPlaylists();
+                    
+                    echo json_encode($playlists);
+                exit;
+                case 'editPlaylist':
+                    $id = trim($_POST['playlistId'] ?? '') ?: '';
+                    if (!isset($id) || empty($id)) {
+                        echo json_encode([
+                            'success' => false, 
+                            'message' => 'Undefined playlist id'
+                        ]);
+                        exit;
+                    }
+                    $deleted = isset($_POST['deleted']) ?
+                    json_decode($_POST['deleted'], true) : [];
+                    $moved = isset($_POST['moved']) ?
+                    json_decode($_POST['moved'], true) : [];
+
+                    
+                    $fields = $_POST; 
+                    unset($fields['moved'], $fields['deleted'], $fields['playlistId']);
+
+                    $validateRes = $Validation->validatePlaylist($_POST);
+                    if (!$validateRes['success'] || !empty($validateRes['errors'])) {
+                        echo json_encode($validateRes);
+                        exit;
+                    }
+                    $fields = $validateRes['fields'];
+
+                    if (empty($fields) && empty($moved) && empty($deleted)) {
+                        echo json_encode([
+                            'success' => false,
+                            'message' => 'Error 1'
+                        ]);
+                        exit;
+                    }
+                    
+                    $res = $dbPlaylist->editPlaylist($id, $fields, [
+                        'moved' => $moved,
+                        'deleted' => $deleted
+                    ]);
+
+                    echo json_encode($res);
+                exit;
             }
         exit;
     }
@@ -283,12 +332,12 @@ $requestedWith = $_SERVER['HTTP_X_REQUESTED_WITH'] ?? '';
 $isAjax = !empty($requestedWith) && $requestedWith === 'XMLHttpRequest';
 
 
-$pageFile = null;
+$pageName = null;
 $pageData = [];
 
 switch ($path) {
     case '':
-        $pageFile = 'home-page.php';
+        $pageName = 'home-page';
     break;
     case 'publish':
         $dbPlaylist = new Playlist();
@@ -297,7 +346,7 @@ switch ($path) {
 
 
 
-        $pageFile = 'publish-page.php';
+        $pageName = 'publish-page';
     break;
     case 'listen':        
         $dbTrack = new Track();
@@ -306,11 +355,11 @@ switch ($path) {
         $pageData['track'] = $dbTrack->getTrack($id);
         
         
-        $pageFile = 'listen-page.php';
+        $pageName = 'listen-page';
     break;
     case 'playlist':
 
-        $pageFile = 'playlist-page.php';
+        $pageName = 'playlist-page';
     break;
     default:
         header('Location: ' . BASE_URL);
@@ -320,7 +369,7 @@ switch ($path) {
 if ($isAjax) {
     ob_start();
 
-    require_once '../parts/' . $pageFile;
+    require_once '../parts/' . $pageName . '.php';
 
     $html = ob_get_clean();
 
@@ -333,9 +382,9 @@ if ($isAjax) {
     exit;
 } else {
     require_once '../parts/general/header.php';
-    echo '<main id="main-content">';
+    echo '<main class="'. $pageName .'" id="main-content">';
 
-    require_once '../parts/' . $pageFile;
+    require_once '../parts/' . $pageName . '.php';
 
     echo '</main>';
     require_once '../parts/general/footer.php';

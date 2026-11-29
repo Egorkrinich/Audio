@@ -2,7 +2,7 @@ import { Templates } from "../Templates.js"
 
 export class TrackFeed {
     constructor() {
-        this.containerId = 'track-feed-container'
+        this.containerId = 'feed-container'
         this.container = null
     }
     getTracks() {

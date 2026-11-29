@@ -1,3 +1,3 @@
-<div class="home grid-container" id="track-feed-container">
+<div class="home grid-container" id="feed-container">
 
 </div>

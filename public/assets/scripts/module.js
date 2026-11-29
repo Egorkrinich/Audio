@@ -81,7 +81,7 @@ async function initPlaylistPage() {
     const { PlaylistPublish } = await import('./modules/PlaylistPublish.js')
     
     instances['Context'] = new Context()
-    instances['Context'].init()
+    instances['Context'].init('playlist')
 
     instances['PlaylistPublish'] = new PlaylistPublish()
     instances['PlaylistPublish'].init()

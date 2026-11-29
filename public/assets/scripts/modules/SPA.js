@@ -57,6 +57,8 @@ export default class SPA {
                     to: this.currentPage
                 }
             }))
+            this.container.classList.remove(`${this.previousPage}-page`)
+            this.container.classList.add(`${this.currentPage}-page`)
 
             this.container.innerHTML = ''
             this.container.innerHTML = pageData.html
@@ -87,7 +89,7 @@ export default class SPA {
             case 'publish':
                 await this.runInstance('TrackFeed')
                 await this.runInstance('Publish')
-                await this.runInstance('Context', {params:'publish'})
+                await this.runInstance('Context', {params: 'publish'})
             break;
             case 'listen':
                 await this.runInstance('Context')
@@ -101,6 +103,7 @@ export default class SPA {
             break;
             case 'playlist': 
                 await this.runInstance('PlaylistPublish');
+                await this.runInstance('Context', {params: 'playlist'})
             break;
             
         }

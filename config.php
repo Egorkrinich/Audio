@@ -14,12 +14,13 @@ define('BASE_URL', "http://" . $_SERVER['HTTP_HOST'] . '/Audio/');
 define('DB_HOST', 'localhost');
 define('DB_NAME', 'audio');
 define('DB_USER', 'root');
-define('DB_PASS', 'root');
+define('DB_PASS', '');
 
 
 
 define('APP_PATHS', [
     'default_avatar' => 'assets/images/default-avatar.png',
+    'default_thumb' => 'assets/images/default-thumb.jpg',
     'thumbs'  => 'uploads/thumbs',
     'tracks'  => 'uploads/tracks',
     'avatars' => 'uploads/avatars'

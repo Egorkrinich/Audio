@@ -3,7 +3,7 @@ require_once 'Database.php';
 
 
 class Track extends Database {
-    public function addTrack(array $data): array {
+    public function uploadTrack(array $data): array {
         try {        
         $trackId = $this->getUniqidId('tracks');
 
@@ -101,8 +101,9 @@ class Track extends Database {
 
                     $newThumbPath = $dir . $newFilename;
                     $oldThumbPath = __DIR__ . '/../' . $oldThumb;
+                    $isOldThumbDefault = $oldThumb === APP_PATHS['default_thumb'];
 
-                    if (!empty($oldThumb) && ($oldExt === $ext)) {
+                    if (!empty($oldThumb) && ($oldExt === $ext) && !$isOldThumbDefault) {
                         if (!move_uploaded_file($value['tmp_name'], $newThumbPath . '.temp')) {
                             $this->removeFile($newThumbPath . '.temp');
                             $response['warnings']['thumb'] = 'Failed update thumb';
@@ -258,8 +259,8 @@ class Track extends Database {
         }
     }
     public function uploadFolder(array $rawFiles, array $details) {
-        $uploadedTracks = [];
-        $errors = [];
+        $uploaded = [];
+        $errors   = [];
 
         $amount = count($rawFiles['name'] ?? []);
         for ($i = 0; $i < $amount; $i++) {
@@ -270,8 +271,10 @@ class Track extends Database {
                 'error'    => $rawFiles['error'][$i],
                 'size'     => $rawFiles['size'][$i]
             ];
+
             $trackName = pathinfo($file['name'], PATHINFO_FILENAME);
-            $trackDetails = [
+
+            $trackInfo = [
                 'title'    => $trackName,
                 'duration' => $details['durations'][$i]
             ];
@@ -279,33 +282,35 @@ class Track extends Database {
             $ext = $this->getMimeExt($file, 'audio');
 
             if (!$ext['success']) {
-                $errors[] = [
-                    'title' => $trackName,
-                    'message' => $ext['message']
-                ];
+                $errors[$trackName] = $ext['message'];
                 continue;
             }
 
-            $trackRes = $this->uploadSingleTrack($file, $trackDetails, $ext['ext']);
+
+            $trackRes = $this->uploadSingleTrack($file, $trackInfo, $ext['ext']);
+
             if (!$trackRes['success']) {
-                $errors[] = [
-                    'title' => $trackName,
-                    'message' => $trackRes['message']
-                ];
+                $errors[$trackName] = $trackRes['message'];
                 continue;
             }
 
                     
-            $uploadedTracks[] = [
+            $uploaded[] = [
                 'name' => $trackName,
                 'id' => $trackRes['trackId']
             ];
         }
-
+        if (count($uploaded) === 0) {
+            return [
+                'success' => false,
+                'message' => 'Failed to load folder',
+                'errors'  => $errors,
+            ];
+        }
 
         return [
             'success'  => true,
-            'uploaded' => $uploadedTracks,
+            'uploaded' => $uploaded,
             'errors'   => $errors
         ];
     }
@@ -351,12 +356,13 @@ class Track extends Database {
 
         return $track;
         } catch (PDOException $e) {
-            return false;
+            return ['success' => false, 'message' => 'Unexpected Error'];
         } 
     }
 
 
     private function uploadSingleTrack(array $file, array $details, string $ext) {     
+        try {
         $trackId = $this->getUniqidId('tracks');
 
         $uploadDir = __DIR__ . '/../uploads/tracks/';
@@ -392,6 +398,10 @@ class Track extends Database {
         
         $this->pdo->commit();
         return ['success' => true, 'trackId' => $trackId];
+        } catch(PDOException $e) {
+            $this->pdo->rollBack();
+            return ['success' => false, 'message' => 'Unexpected error'];
+        }
     }
     private function removeFile(string $path): bool {
         if (file_exists($path) && is_file($path)) {

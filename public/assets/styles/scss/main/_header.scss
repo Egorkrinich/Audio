@@ -9,7 +9,7 @@
     padding-inline: var(--padding-first);
     border-radius: 0 0 var(--radius-first) var(--radius-first);
     
-    background: var(--bg-first);
+    background: var(--bg-100);
     color: var(--text-first);
     fill: var(--text-first);
     font-size: 1em;
@@ -36,6 +36,6 @@
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
 
-        background: color-mix(in srgb, var(--bg-first) 80%, transparent);
+        background: color-mix(in srgb, var(--bg-100) 80%, transparent);
     }
 }

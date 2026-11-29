@@ -34,6 +34,25 @@ export default class Context {
                 }
             },
             'addToPlaylist': { type: 'custom' }
+        },
+        playlist: {
+            'Share': {
+                type: 'template',
+                value: 'Share',
+                classes: ['context__share'],
+                attrs: {
+                    'data-context-menu-btn': 'share',
+                }
+            },
+            'Edit': {
+                type: 'template',
+                value: 'Edit',
+                classes: ['context__edit'],
+                attrs: {
+                    'data-context-menu-btn': 'edit',
+                    'data-menu-btn': 'edit'
+                }
+            }
         }
     }
     attributes = {
@@ -142,7 +161,8 @@ export default class Context {
     }
     async getAdditional() {
         switch(this.type) {
-            default:
+            case 'global':
+            case 'publish':
                 const playlists = await this.getMyPlaylists()
                 this.content.addToPlaylist.element = `
                     <details class="context__submenu">

@@ -63,7 +63,7 @@ class Playlist extends Database {
         $isExist = $check->fetch();
 
         if (!$isExist) {
-            return ['success' => false, 'message' => 'Playlist or video not found'];
+            return ['success' => false, 'message' => 'Playlist or track not found'];
         }
         if ($isExist['already_exists'] > 0) {
             return ['success' => false, 'message' => 'Already in playlist'];
@@ -140,7 +140,8 @@ class Playlist extends Database {
             'lastPos' => $details['last_pos'],
         ];
     }
-    public function addToPlaylistFolder(string $id, array $details): array {
+    public function addFolderToPlaylist(string $id, array $details): array {
+        try {
         $rows = [];
         $params = [];
 
@@ -148,7 +149,7 @@ class Playlist extends Database {
         $index = 1;
         foreach ($details['uploaded'] as $uploadedId) {
             $rows[] = "(:p{$index}, :t{$index}, :pos{$index})";
-            
+
 
             $params["p{$index}"]   = $id;
             $params["t{$index}"]   = $uploadedId;
@@ -162,9 +163,165 @@ class Playlist extends Database {
         VALUES " . implode(', ', $rows));
         $ins->execute($params);
 
-        if (!$ins->rowCount()) {
+        if ($ins->rowCount() <= 0) {
             return ['success' => false];
         }
         return ['success' => true];
+        } catch(PDOException $e) {
+            return [
+                'success' => false,
+                'message' => 'Unexcepted error'
+            ];
+        }
+    }
+    public function getUserPlaylists(): array {
+        $query = "SELECT
+        p.id as playlist_id, p.title,
+
+        (SELECT track_id FROM playlists_tracks 
+        WHERE playlist_id = p.id ORDER BY position ASC LIMIT 1) as track_id,
+
+        (SELECT t.thumb FROM tracks t
+        JOIN playlists_tracks pt ON t.id = pt.track_id
+        WHERE pt.playlist_id = p.id ORDER BY pt.position ASC LIMIT 1) as thumb
+
+        FROM playlists p
+        WHERE p.uid = :uid";
+        
+        $res = $this->pdo->prepare($query);
+        $res->execute(['uid' => 1]);
+        $playlists = $res->fetchAll(PDO::FETCH_ASSOC);
+
+        return $playlists;
+    }
+    public function editPlaylist(string $id, array $fields, array $tracks): array {
+        try {
+        $response = ['success' => false];
+
+        $keys = array_keys($fields);
+        $info = $this->getPlaylistInfo($id, $keys);
+
+        if (!isset($info) || empty($info)) {
+            return ['success' => false, 'message' => 'Undefined playlist'];
+        }
+
+
+
+        if (!empty($fields)) {
+            $placeholders = implode(',', array_map(function($k) { return "{$k} = :{$k}"; }, 
+            array_keys($fields)));
+
+            $upd = $this->pdo->prepare("UPDATE playlists SET " 
+            . $placeholders ." WHERE id = :id");
+
+
+            $fields['id'] = $id;
+            $upd->execute($fields);
+
+            $response['success'] = true;
+            $response['updated'] = array_keys($fields);
+        }
+
+
+        $this->pdo->beginTransaction(); 
+
+        if (!empty($tracks['deleted'])) {
+            $placeholders = implode(', ', array_fill(0, count($tracks['deleted']), '?'));
+
+            $del = $this->pdo->prepare("DELETE FROM playlists_tracks
+            WHERE playlist_id = ? 
+            AND track_id IN (" . $placeholders . ")");
+
+            $del->execute([$id, ...$tracks['deleted']]);
+            if ($del->rowCount() <= 0) {
+                return [
+                    'success' => false,
+                    'message' => 'Failed to delete tracks'
+                ];
+            }
+        }
+
+        if (!empty($tracks['moved'])) {   
+            $cases = [];
+            $in = [];
+            $params = ['playlist_id' => $id];
+
+            foreach ($tracks['moved'] as $i => $track) {
+                $cases[] = "WHEN :when_id_{$i} THEN :pos_{$i}";
+                $in[] = ":in_id_{$i}";
+
+                $params[":when_id_{$i}"] = $track['id'];
+                $params[":pos_{$i}"] = (int)$track['position'];
+                $params[":in_id_{$i}"] = $track['id'];
+            }
+
+            if (!empty($params)) {
+                $updQuery = "UPDATE playlists_tracks
+                SET position = CASE track_id "
+                . implode(' ', $cases) . " END
+                WHERE playlist_id = :playlist_id
+                AND track_id IN (" . implode(', ', $in) .")";
+                $upd = $this->pdo->prepare($updQuery);
+                $upd->execute($params);
+
+                $response['tracksMessage'] = 'Positions changed';
+            }
+
+            $response['success'] = true;
+        }
+
+        if (!empty($tracks['deleted'])) {
+            $fixQuery = "UPDATE playlists_tracks pt JOIN (
+            SELECT track_id, ROW_NUMBER() OVER (ORDER BY position ASC) AS new_pos
+            FROM playlists_tracks WHERE playlist_id = ?
+            ) sorted ON pt.track_id = sorted.track_id
+            SET pt.position = sorted.new_pos
+            WHERE pt.playlist_id = ? 
+            AND pt.position != sorted.new_pos";
+
+            $fix = $this->pdo->prepare($fixQuery);
+            $fix->execute([$id, $id]);
+        }
+        
+
+
+
+
+        $this->pdo->commit();
+        return $response;
+        } catch (PDOException $e) {
+            $this->pdo->rollBack();
+            return ['success' => false, 'message' => 'Unexpected error'];
+        }
+    }
+
+
+    private function getPlaylistInfo(string $playlistId, array $params): array|bool {
+        $rows = [];
+        foreach($params as $param) {
+            switch($param) {
+                case "amount":
+                    $rows[] = "(SELECT COUNT(*) 
+                    FROM playlists_tracks WHERE playlist_id = p.id) as amount";
+                break;
+                default:
+                    $rows[] = "p.{$param}";
+                break;
+            }
+        }
+
+        try {
+        $resQuery = "SELECT " . implode(", ", $rows) 
+        . " FROM playlists WHERE p.id = :p_id";
+        $res = $this->pdo->prepare($resQuery);
+
+        $res->execute(['p_id' => $playlistId]);
+        $info = $res->fetch(PDO::FETCH_ASSOC);
+
+
+        return $info;
+        } catch(PDOException $e) {
+            return ['success' => false, 'message' => 'Unexpected error'];
+        }
     }
 }

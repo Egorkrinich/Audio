@@ -7,50 +7,199 @@ export class PlaylistPublish {
         delete: 'deletePlaylist',
         get:    'getPlaylist'
     }
-    editAttr = {
-        btn:  'data-pp-edit-btn',
-        id:   'data-pp-edit-id',
-        list: 'data-pp-edit="list"'
+    attributes = {
+        el: 'data-pl-publish',
+        id: 'data-pl-publish-id',
+        btn: 'data-pl-publish-btn',
     }
     handlers = {
-        onCreateSubmit: (e) => {
+        onSubmitCreate: (e) => {
             e.preventDefault()
-            const createData = new FormData(this.createForm)
+            const createData = new FormData(this.create.form)
 
             this.sendData(createData, this.API.create)
+        },
+        onClickEdit: (e) => {
+            const btn = e.target.closest(`[${this.attributes.btn}=deletePlaylist]`)
+            if (!btn) return
+            if (confirm('Are you sure?')) {
+                const id = this.edit.data['playlistId']
+                fetch(`API/Playlist/${this.API.delete}?playlistId=${id}`)
+                .then((res) => res.json())
+                .then((res) => {
+                    window.dispatchEvent(new CustomEvent('toast', {
+                        detail: {
+                            success: res.success,
+                            message: res.message
+                        }
+                    }))
+                    if (res.success) setTimeout(() => location.reload(), 2000)
+                })
+            }       
+        },
+        onSubmitEdit: (e) => {
+            e.preventDefault()
+            const {form, data} = this.edit;
+            const formData = new FormData();
+
+            const fields = form.querySelectorAll('input, select')
+            fields.forEach((field) => {
+                if (field.tagName === 'SELECT') {
+                    const isChanged = Array.from(field.options)
+                    .find((opt) => opt.defaultSelected).value !== field.value
+
+                    if (isChanged) formData.append(field.name, field.value)
+                    return;
+                }
+                
+                const isChanged = field.value !== field.defaultValue;
+
+                if (isChanged && field.value !== "") {
+                    formData.append(field.name, field.value)
+                }
+            })
+
+            if (data['isTracksChanged']) {
+                const { moved, deleted } = data['tracks'].reduce((acc, {id, position, deleted}) => {
+                    if (deleted) {
+                        acc.deleted.push(id)
+                    } else {
+                        if (position !== acc.pos) {
+                            acc.moved.push({ id, position: acc.pos })
+                        }
+                        acc.pos++
+                    }
+
+                    return acc;
+                }, {moved: [], deleted: [], pos: 1})
+                if (deleted.length > 0) formData.append('deleted', JSON.stringify(deleted))
+                if (moved.length > 0) formData.append('moved', JSON.stringify(moved))
+            }
+
+
+
+
+
+            const isEmpty = formData.keys().next().done
+            if (!isEmpty) {
+                formData.append('playlistId', data['playlistId'])
+                this.sendData(formData, this.API.edit)
+            }
+        },
+        onClickEditList: (e) => {
+            e.preventDefault()
+            e.stopPropagation()
+
+            const btn = e.target.closest(`[${this.attributes.btn}]`)
+            if (!btn) return
+
+            const data = this.edit.data;
+
+            const action = btn.getAttribute(this.attributes.btn)
+            const trackEl = btn.closest(`[${this.attributes.id}]`)
+
+            const id = trackEl.getAttribute(this.attributes.id) 
+            const index = data.tracks.findIndex((track) => track.id === id)
+
+            switch (action) {
+                case 'moveUp': 
+                    this.movePosition(index, trackEl, 'up'); 
+                break;
+                case 'moveDown': 
+                    this.movePosition(index, trackEl, 'down');
+                break;
+                case 'delete':
+                    data['isTracksChanged'] = true;
+                    trackEl.classList.toggle('deleted')
+                    data.tracks[index].deleted = !data.tracks[index].deleted;
+                break;
+            }
         }
     }
 
     constructor() {
-        this.createForm = null
+        this.create = {
+            form: null,
+            data: {},
+            els: {}
+        }
+        this.edit = {
+            form: null,
+            data: {},
+            els: {}
+        }
+
+        this.state = {
+            isListenersInited: false
+        }
 
 
         this.initListeners()
     }
     initListeners() {
-        this.createForm?.addEventListener('submit', this.handlers.onCreateSubmit)
+        this.create.form?.addEventListener('submit', this.handlers.onSubmitCreate)
+
+
+        this.edit.form?.addEventListener('submit', this.handlers.onSubmitEdit)
+        this.edit.form?.addEventListener('click', this.handlers.onClickEdit)
+        this.edit.els['list']?.addEventListener('click', this.handlers.onClickEditList)
+
+        if (this.state.isListenersInited) return
+
+        window.addEventListener('initEditForm', (e) => {
+            const data = this.edit.data;
+            if (data['playlistId'] === e.detail.id) return;
+
+            data['playlistId'] = e.detail.id;
+
+            this.initEditForm()
+        })
+
+        this.state.isListenersInited = true
     }
+    async initEditForm() {
+        const { form, data } = this.edit;
+        const { details, tracks } = await this.getPlaylist(data['playlistId'])
+        data['tracks'] = tracks.map((t) => ({...t, deleted: false}))
+        
+        form.elements.title.value = details.title;
+        form.elements.type.value = details.type;
+
+        form.elements.title.defaultValue = details.title;
+        Array.from(form.elements.type).forEach((opt) => {
+            opt.defaultSelected = (opt.value === details.type);
+        })
+
+        this.renderEditVideos()
+    }
+    
 
 
-
-
-    // -- GET and POST --
     getPlaylists() {
         return fetch(`${BASE_URL}API/Playlist/getPlaylists`)
         .then((res) => res.json())
     }
-    getPlaylist() {
-        return fetch(`${BASE_URL}API/Playlist/${this.API.get}?id=${this.playlistId}`)
+    getPlaylist(id) {
+        return fetch(`${BASE_URL}API/Playlist/${this.API.get}?id=${id}`)
         .then((res) => res.json())
     }
     init() {
-        this.createForm = document.querySelector('#create-playlist')
+        this.container = document.getElementById('playlists-container')
+        this.create.form = document.getElementById('playlist-create')
 
+        const e = this.edit;
+        e.form = document.getElementById('playlist-edit')
+        e.els['list'] = e.form.querySelector(`[${this.attributes.el}="list"]`)
+
+
+
+        this.renderPlaylists()
         this.initListeners()
     }
     destroy() {
-        this.createForm.removeEventListener('submit', this.handlers.onCreateSubmit)
+        this.create.form.removeEventListener('submit', this.handlers.onCreateSubmit)
     }
+
 
 
     sendData(data, API) {
@@ -60,6 +209,7 @@ export class PlaylistPublish {
         })
         .then((res) => res.json())
         .then((res) => {
+            console.log(res);
             switch (API) {
                 default:
                     window.dispatchEvent(new CustomEvent('toast', {
@@ -70,6 +220,58 @@ export class PlaylistPublish {
                     }
                 break;
             }
+        })
+    }
+    renderEditVideos() {
+        const { data, els } = this.edit;
+        els['list'].innerHTML = "";
+        data['tracks'].forEach((track) => {
+            const trackHTML = Templates.playlistEditTrack(track)
+            els['list'].insertAdjacentHTML('beforeend', trackHTML)
+        })
+    }
+
+
+
+    movePosition(index, trackEl, direction) {
+        if (index <= -1) return;
+        const { tracks } = this.edit.data;
+        this.edit.data['isTracksChanged'] = true;
+
+        
+        if (direction === 'up' && index > 0) {
+            [tracks[index], tracks[index - 1]] = [tracks[index - 1], tracks[index]];
+
+            trackEl.previousElementSibling.before(trackEl);
+        }
+
+        if (direction === 'down' && index < tracks.length - 1) {
+            [tracks[index], tracks[index + 1]] = [tracks[index + 1], tracks[index]];
+
+            trackEl.nextElementSibling.after(trackEl);
+        }
+
+        // const track = tracks.splice(index, 1)[0];
+
+        // let newIndex = direction === 'up' ? index - 1 : index + 1
+        // const length = tracks.length
+        
+        // if (newIndex < 0) {
+        //     newIndex = length
+        // } else if (newIndex > length)  {
+        //     newIndex = 0
+        // }
+        // tracks.splice(newIndex, 0, track);
+        // this.renderEditVideos()
+    }
+    renderPlaylists() {
+        fetch('API/Playlist/getUserPlaylists')
+        .then((res) => res.json())
+        .then((playlists) => {
+            const playlistsHTML = playlists
+            .map((p) => Templates.playlistCard(p)).join('')
+
+            this.container?.insertAdjacentHTML('beforeend', playlistsHTML)
         })
     }
 }

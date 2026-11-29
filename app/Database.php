@@ -37,7 +37,8 @@ class Database {
         title VARCHAR(100) NOT NULL,
         type ENUM('public', 'private'),
 
-        PRIMARY KEY (id, uid)
+        PRIMARY KEY (id),
+        INDEX idx_uid (uid)
 
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
         $res = $this->pdo->prepare($playlistQuery);

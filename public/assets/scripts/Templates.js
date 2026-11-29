@@ -107,7 +107,70 @@ export const Templates = {
             </button>
             `
         }).join('');
+    },
+    playlistCard(data) {
+        return `
+        <a class="track-card" href="listen?track=${data.id}">
+            <div class="track-card__thumb f-row-center">
+                <img src="${data.thumb}" alt="Thumb of ${htmlspecialchars(data.title)} playlist">
+            </div>
+            <div class="track-card__details f-row">
+                <div class="track-card__left">
+                    <h3 class="track-card__title">
+                        ${htmlspecialchars(data.title)}
+                    </h3>
+                    <p class="track-card__artist">
+                        ${htmlspecialchars(data.artist)}
+                    </p>
+                </div>
+                <div class="track-card__right" >
+                    <button class="context-btn" data-context-btn data-context-id="${data['playlist_id']}" data-no-spa>
+                        ${icons.dots}
+                    </button>
+                </div>
+            </div>
+        </a>
+        `
+    },
+    playlistEditTrack(track) {
+        return `
+        <div class="track f-row-between" data-pl-publish-id="${track.id}">
+            <div class="track__thumb">
+                <img src="${track.thumb}" alt="Thumb of ${track.title}">
+            </div>
+            <div class="track__body">
+                <h3 class="track__title">
+                    ${track.title}
+                </h3>
+                <p class="track__artist">
+                    ${track.artist}
+                </p>
+            </div>
+            <div class="track__control f-column-center">
+                <button class="btn--secondary" data-pl-publish-btn="delete" type="button">
+                    <svg class="edit__delete--inactive" viewBox="0 -960 960 960">
+                        <path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"/>
+                    </svg>
+                    <svg class="edit__delete--active" viewBox="0 -960 960 960">
+                        <path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/>
+                    </svg>
+                </button>
+
+                <button class="btn--secondary" data-pl-publish-btn="moveUp" type="button">
+                    <svg viewBox="0 -960 960 960">
+                        <path d="M480-528 296-344l-56-56 240-240 240 240-56 56-184-184Z"/>
+                    </svg>
+                </button>
+                <button class="btn--secondary" data-pl-publish-btn="moveDown" type="button">
+                    <svg viewBox="0 -960 960 960">
+                        <path d="M480-528 296-344l-56-56 240-240 240 240-56 56-184-184Z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        `
     }
+
 }
 
 const icons = {
