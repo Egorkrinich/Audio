@@ -26,6 +26,9 @@ define('APP_PATHS', [
     'avatars' => 'uploads/avatars'
 ]);
 define('APP_CONFIG', [
+    'id' => [
+        'length' => 25
+    ],
     'track' => [
         'title' => [
             'min_length' => 3,

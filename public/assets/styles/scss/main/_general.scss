@@ -1,7 +1,10 @@
 #main-content {
-    margin-top: calc(var(--header-height) + 10px);
-    margin-left: var(--sidebar-full-width);
     padding: var(--padding-first);
-    padding-right: calc(var(--padding-first) * 4);
+    
+    margin-top: calc(var(--header-height));
+    margin-left: var(--sidebar-full-width);
+    margin-right: var(--playlist-min);
+    
+
     overflow-y: auto;
 }

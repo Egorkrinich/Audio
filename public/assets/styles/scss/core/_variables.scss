@@ -1,17 +1,23 @@
 :root {
-    --header-height: 50px;
+    --margin-first: 10px;
+    --padding-first: 10px;
+    --radius-first: 8px;
+    --gap-first: 10px;
 
+
+
+    --header-height: 50px;
     --player-height: 150px;
+    
+
 
     --sidebar-width: 70px;
     --sidebar-full-width: calc(var(--sidebar-width) + (var(--margin-first) * 2));
     --sidebar-height: 55px;
 
-    
-    --margin-first: 10px;
-    --padding-first: 10px;
-    --radius-first: 8px;
-    --gap-first: 10px;
+    --playlist-max: 320px;
+    --playlist-min: 0px;
+
 
     // z-index
     --over-content: 50;
@@ -43,6 +49,9 @@
 
     --bg-100-hover: rgba(255, 255, 255, 0.2);
     --bg-100-hover-inverse: rgba(0, 0, 0, 0.4);
+}
+:root.has-playlist {
+    --playlist-min: 30px;
 }
 :root.accent {
 

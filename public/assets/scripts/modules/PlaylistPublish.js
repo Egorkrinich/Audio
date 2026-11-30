@@ -130,23 +130,29 @@ export class PlaylistPublish {
         }
 
         this.state = {
-            isListenersInited: false
+            isInited: false,
+            isDestroyed: false,
         }
 
 
         this.initListeners()
     }
     initListeners() {
+        // -- Create form --
         this.create.form?.addEventListener('submit', this.handlers.onSubmitCreate)
-
-
+        
+        
+        // -- Edit form --
         this.edit.form?.addEventListener('submit', this.handlers.onSubmitEdit)
         this.edit.form?.addEventListener('click', this.handlers.onClickEdit)
         this.edit.els['list']?.addEventListener('click', this.handlers.onClickEditList)
 
-        if (this.state.isListenersInited) return
+        const state = this.state;
+        if (state.isInited) return;
 
         window.addEventListener('initEditForm', (e) => {
+            if (state.isDestroyed) return;
+
             const data = this.edit.data;
             if (data['playlistId'] === e.detail.id) return;
 
@@ -155,12 +161,11 @@ export class PlaylistPublish {
             this.initEditForm()
         })
 
-        this.state.isListenersInited = true
+        state.isInited = true
     }
     async initEditForm() {
         const { form, data } = this.edit;
         const { details, tracks } = await this.getPlaylist(data['playlistId'])
-        data['tracks'] = tracks.map((t) => ({...t, deleted: false}))
         
         form.elements.title.value = details.title;
         form.elements.type.value = details.type;
@@ -169,8 +174,10 @@ export class PlaylistPublish {
         Array.from(form.elements.type).forEach((opt) => {
             opt.defaultSelected = (opt.value === details.type);
         })
-
-        this.renderEditVideos()
+        if (tracks) {
+            data['tracks'] = tracks.map((t) => ({...t, deleted: false}))
+            this.renderEditVideos()
+        }
     }
     
 
@@ -191,13 +198,39 @@ export class PlaylistPublish {
         e.form = document.getElementById('playlist-edit')
         e.els['list'] = e.form.querySelector(`[${this.attributes.el}="list"]`)
 
-
+        this.state.isDestroyed = false;
 
         this.renderPlaylists()
         this.initListeners()
     }
     destroy() {
-        this.create.form.removeEventListener('submit', this.handlers.onCreateSubmit)
+        // -- Create form --
+        this.create.form?.removeEventListener('submit', this.handlers.onSubmitCreate)
+        
+        
+        // -- Edit form --
+        this.edit.form?.removeEventListener('submit', this.handlers.onSubmitEdit)
+        this.edit.form?.removeEventListener('click', this.handlers.onClickEdit)
+        this.edit.els['list']?.removeEventListener('click', this.handlers.onClickEditList)
+        this.state.isDestroyed = true;
+        
+        Object.keys(this).forEach(key => {
+            const excludes = ['API', 'attributes', 'handlers', 'state']
+            if (excludes.includes(key)) return;
+
+            if (['create', 'editt'].includes(key)) {
+                const obj = this[key];
+                Object.values(obj.data).forEach((v) => {
+                    if (typeof v === 'string' && v.startsWith('blob:')) {
+                        URL.revokeObjectURL(v);
+                    }
+                })
+                this[key] = {form: null, data: {}, els: {}}
+                return;
+            }
+
+            this[key] = null;
+        });
     }
 
 
@@ -250,19 +283,6 @@ export class PlaylistPublish {
 
             trackEl.nextElementSibling.after(trackEl);
         }
-
-        // const track = tracks.splice(index, 1)[0];
-
-        // let newIndex = direction === 'up' ? index - 1 : index + 1
-        // const length = tracks.length
-        
-        // if (newIndex < 0) {
-        //     newIndex = length
-        // } else if (newIndex > length)  {
-        //     newIndex = 0
-        // }
-        // tracks.splice(newIndex, 0, track);
-        // this.renderEditVideos()
     }
     renderPlaylists() {
         fetch('API/Playlist/getUserPlaylists')

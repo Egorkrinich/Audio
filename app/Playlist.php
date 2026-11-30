@@ -20,9 +20,9 @@ class Playlist extends Database {
         ]);
 
 
-        return ['success' => true, 'message' => 'Playlist created, reloading...'];
+        return ['status' => true, 'message' => 'Playlist created, reloading...'];
         } catch (PDOException $e) {
-            return ['success' => false, 'message' => 'Unexpected error'];
+            return ['status' => false, 'message' => 'Unexpected error'];
         }
     }
     public function getPlaylistsModal(): array|bool {
@@ -63,10 +63,10 @@ class Playlist extends Database {
         $isExist = $check->fetch();
 
         if (!$isExist) {
-            return ['success' => false, 'message' => 'Playlist or track not found'];
+            return ['status' => false, 'message' => 'Playlist or track not found'];
         }
         if ($isExist['already_exists'] > 0) {
-            return ['success' => false, 'message' => 'Already in playlist'];
+            return ['status' => false, 'message' => 'Already in playlist'];
         }
         $newPos = (int)$isExist['last_pos'] + 1;
 
@@ -81,9 +81,9 @@ class Playlist extends Database {
         ]);
 
         
-        return ['success' => true, 'message' => 'Added to playlist'];
+        return ['status' => true, 'message' => 'Added to playlist'];
         } catch (PDOException $e) {
-            return ['success' => false, 'message' => 'Unexpected Error'];
+            return ['status' => false, 'message' => 'Unexpected Error'];
         }
     }
     public function getPlaylist(string $playlistId) {
@@ -97,7 +97,7 @@ class Playlist extends Database {
         $details = $detailsRes->fetch(PDO::FETCH_ASSOC);
 
         if (!$details) {
-            return ['success' => false, 'message' => 'Undefined playlist'];
+            return ['status' => false, 'message' => 'Undefined playlist'];
         }     
         $res = $this->pdo->prepare("SELECT
         t.id, t.thumb, t.audio, t.duration, 
@@ -113,7 +113,7 @@ class Playlist extends Database {
 
         return ['details' => $details, 'tracks' => $tracks];
         } catch (PDOException $e) {
-            return ['success' => false, 'message' => 'Unexpected error'];
+            return ['status' => false, 'message' => 'Unexpected error'];
         }
     }
     public function findPlaylist(string $id) {
@@ -129,13 +129,13 @@ class Playlist extends Database {
         $details = $res->fetch(PDO::FETCH_ASSOC);
         if (!$details) {
             return [
-                'success' => false,
+                'status' => false,
                 'message' => 'Undefined playlist or access denied'
             ];
         }
 
         return [
-            'success' => true,
+            'status' => true,
             'id' => $id,
             'lastPos' => $details['last_pos'],
         ];
@@ -164,45 +164,49 @@ class Playlist extends Database {
         $ins->execute($params);
 
         if ($ins->rowCount() <= 0) {
-            return ['success' => false];
+            return ['status' => false];
         }
-        return ['success' => true];
+        return ['status' => true];
         } catch(PDOException $e) {
             return [
-                'success' => false,
+                'status' => false,
                 'message' => 'Unexcepted error'
             ];
         }
     }
     public function getUserPlaylists(): array {
         $query = "SELECT
-        p.id as playlist_id, p.title,
-
-        (SELECT track_id FROM playlists_tracks 
-        WHERE playlist_id = p.id ORDER BY position ASC LIMIT 1) as track_id,
-
-        (SELECT t.thumb FROM tracks t
+        p.id as playlistId,
+        p.title,
+        (SELECT COUNT(*) FROM playlists_tracks WHERE playlist_id = p.id) as amount,
+        (SELECT SUBSTRING_INDEX(
+        GROUP_CONCAT(thumb ORDER BY pt.position ASC SEPARATOR ','), ',', 4)
+        FROM tracks t
         JOIN playlists_tracks pt ON t.id = pt.track_id
-        WHERE pt.playlist_id = p.id ORDER BY pt.position ASC LIMIT 1) as thumb
+        WHERE pt.playlist_id = p.id) as thumbs
 
-        FROM playlists p
-        WHERE p.uid = :uid";
+        FROM playlists p WHERE p.uid = :uid";
         
         $res = $this->pdo->prepare($query);
         $res->execute(['uid' => 1]);
         $playlists = $res->fetchAll(PDO::FETCH_ASSOC);
+        
+        $playlists = array_map(function ($p) {
+            $p['thumbs'] = !empty($p['thumbs']) ? explode(',', $p['thumbs']) : []; 
+            return $p;
+        }, $playlists);
 
         return $playlists;
     }
     public function editPlaylist(string $id, array $fields, array $tracks): array {
         try {
-        $response = ['success' => false];
+        $response = ['status' => false];
 
         $keys = array_keys($fields);
         $info = $this->getPlaylistInfo($id, $keys);
 
         if (!isset($info) || empty($info)) {
-            return ['success' => false, 'message' => 'Undefined playlist'];
+            return ['status' => false, 'message' => 'Undefined playlist'];
         }
 
 
@@ -218,7 +222,7 @@ class Playlist extends Database {
             $fields['id'] = $id;
             $upd->execute($fields);
 
-            $response['success'] = true;
+            $response['status'] = true;
             $response['updated'] = array_keys($fields);
         }
 
@@ -235,7 +239,7 @@ class Playlist extends Database {
             $del->execute([$id, ...$tracks['deleted']]);
             if ($del->rowCount() <= 0) {
                 return [
-                    'success' => false,
+                    'status' => false,
                     'message' => 'Failed to delete tracks'
                 ];
             }
@@ -267,7 +271,7 @@ class Playlist extends Database {
                 $response['tracksMessage'] = 'Positions changed';
             }
 
-            $response['success'] = true;
+            $response['status'] = true;
         }
 
         if (!empty($tracks['deleted'])) {
@@ -291,7 +295,7 @@ class Playlist extends Database {
         return $response;
         } catch (PDOException $e) {
             $this->pdo->rollBack();
-            return ['success' => false, 'message' => 'Unexpected error'];
+            return ['status' => false, 'message' => 'Unexpected error'];
         }
     }
 
@@ -321,7 +325,23 @@ class Playlist extends Database {
 
         return $info;
         } catch(PDOException $e) {
-            return ['success' => false, 'message' => 'Unexpected error'];
+            return ['status' => false, 'message' => 'Unexpected error'];
         }
     }
+    public function deletePlaylist(string $id): array {
+        try {
+        $query = "DELETE FROM playlists WHERE id = :id";
+        $stmt = $this->pdo->prepare($query);
+        $stmt->execute(['id' => $id]);
+                    
+        if ($stmt->rowCount() > 0) {
+            return ['status' => true, 'message' => 'Playlist deleted, reloading...'];
+        }
+                    
+        return ['status' => false, 'message' => 'Playlist not found or access denied'];
+        } catch (PDOException $e) {
+            return ['status' => false, 'message' => 'Unexpected error'];
+        }
+    }
+    
 }

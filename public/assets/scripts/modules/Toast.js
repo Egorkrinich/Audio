@@ -11,19 +11,17 @@ export default class Toast {
         btn: 'data-toast-btn'
     }
     constructor() {
-        this.container = document.querySelector('#toast')
-
-        this.isMobile = window.USER_CONFIG.isMobile;
+        this.toast = document.querySelector('#toast')
 
 
-        this.closeTime    = this.isMobile ? 5000 : 3000;
-        this.closeTimeout = null
-
-        this.hasIssues = undefined;
-
-        this.status = {
+        this.state = {
+            isMobile: window.USER_CONFIG.isMobile,
             isIssuesOpened: false,
+            hasIssues: null,
         }
+
+        this.closeTime    = this.state.isMobile ? 5000 : 3000;
+        this.closeTimeout = null
 
         this.initListeners()
     }
@@ -33,7 +31,7 @@ export default class Toast {
 
             this.setMessage(response)
         })
-        this.container.addEventListener('pointerdown', (e) => {
+        this.toast.addEventListener('pointerdown', (e) => {
             const btn = e.target.closest(`[${this.attributes.btn}]`)
             if (!btn) return;
 
@@ -41,31 +39,31 @@ export default class Toast {
 
             switch (attr) {
                 case 'more':
-                    if (!this.hasIssues) return;
-                    const issues = this.container.querySelector(`[${this.attributes.el}="issues"]`)
+                    if (!this.state.hasIssues) return;
+                    const issues = this.toast.querySelector(`[${this.attributes.el}="issues"]`)
 
                     if (issues.style.maxHeight) {
 
-                        this.status.isIssuesOpened = false;
+                        this.state.isIssuesOpened = false;
                         btn.textContent = 'show more';
                         issues.style.maxHeight = null;
                         this.closeTimeout = setTimeout(() => this.closeToast(), this.closeTime)
                     } else {
 
-                        this.status.isIssuesOpened = true;
+                        this.state.isIssuesOpened = true;
                         btn.textContent = 'hide';
                         issues.style.maxHeight = issues.scrollHeight + 'px';
                     }
                 break;
-            }
-            
+            }  
         })
-        if (!this.isMobile) {
-            this.container.addEventListener('mouseenter', () => {
+        if (!this.state.isMobile) {
+
+            this.toast.addEventListener('mouseenter', () => {
                 clearTimeout(this.closeTimeout)
                 this.closeTimeout = null;
                 
-                this.container.addEventListener('mouseleave', () => {
+                this.toast.addEventListener('mouseleave', () => {
                     clearTimeout(this.closeTimeout) 
                     this.closeTimeout = setTimeout(() => this.closeToast(), this.closeTime)
                 }, {once: true})
@@ -73,54 +71,47 @@ export default class Toast {
 
         }
     }
-    setMessage({ success, message, errors = {}, warnings = {}}) {
-        const hasErrors   = Object.keys(errors)?.length > 0;
-        const hasWarnings = Object.keys(warnings)?.length > 0;
-        this.hasIssues = hasErrors || hasWarnings;
+    setMessage({status, message, success, errors = [], warnings = []}) {
+        const lengths = {};
+        lengths['errors']   = Array.isArray(errors) ? errors.length : Object.keys(errors).length;
+        lengths['warnings'] = Array.isArray(warnings) ? warnings.length : Object.keys(warnings).length;
+        this.state.hasIssues = lengths['errors'] > 0 || lengths['warnings'] > 0;
 
-        this.container.style.borderColor = success && this.hasIssues ? 
-        this.colors['warning'] : this.colors[success]
+        this.toast.style.borderColor = status && this.state.hasIssues ? 
+        this.colors['warning'] : this.colors[status]
 
-        if (!this.hasIssues) {
-            this.container.innerHTML = Templates.toast(message)
+        message += '<br>';
+        message += success > 0 ? `success: ${success} ` : '';
+        if (!this.state.hasIssues) {
+            this.toast.innerHTML = Templates.toast(message)
             this.openToast();
             return
         }
         
-        message += '<br>but ';
         const issues = [];
-
         Object.entries({errors, warnings}).forEach(([key, list]) => {
             if (!list) return
-            const length = Object.keys(list).length;
+            const length = lengths[key];
             if (length <= 0) return;
+            message += `${key}: ${length} `;
 
             const title = key.charAt(0).toUpperCase() + key.slice(1);
             issues.push({ title: title, items: list, length: length })
-        }) 
+        })         
 
-        const issuesMessage = issues.map((issue) => {
-        let title = issue.title;
-
-        if (issue.length === 1) title = title.slice(0, -1);
-        return `${issue.length} <b>${title}</b>`;
-        })
-
-        message += issuesMessage.join(' and ')
-
-        this.container.innerHTML = Templates.toast(message, issues)
+        this.toast.innerHTML = Templates.toast(message, issues)
         this.openToast();
     }
     openToast() {
-        this.container.classList.add('active')
+        this.toast.classList.add('active')
 
         this.closeTimeout = setTimeout(() => this.closeToast(), this.closeTime)
     }
     closeToast() {
         this.closeTimeout = null
-        if (this.status.isIssuesOpened) return
-        this.container.innerHTML = ''
-        this.container.classList.remove('active')
-        this.container.style.borderColor = 'transparent'
+        if (this.state.isIssuesOpened) return
+        this.toast.classList.remove('active')
+        this.toast.style.borderColor = 'transparent'
+        this.toast.innerHTML = ''
     }
 }

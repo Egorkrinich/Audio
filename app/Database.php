@@ -85,7 +85,7 @@ class Database {
     
     protected function getMimeExt(?array $file, string $type): array {
         $fileError = checkUploadError($file ?? []);
-        if (!$fileError['success']) return $fileError;
+        if (!$fileError['status']) return $fileError;
 
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mimeType = $finfo->file($file['tmp_name']);
@@ -118,7 +118,7 @@ class Database {
         ];
         if (!array_key_exists($mimeType, $allowed[$type])) {
             return [
-                'success' => false,
+                'status' => false,
                 'message' => 
                 'Invalid file type. Only '
                 . implode(', ', array_unique($allowed[$type])) .
@@ -126,13 +126,13 @@ class Database {
             ];
         }
 
-        return ['success' => true, 'ext' => $allowed[$type][$mimeType]];
+        return ['status' => true, 'ext' => $allowed[$type][$mimeType]];
     }
     protected function getUniqidId(string $tableName, ?bool $isUniqid = true): string {
         $id = '';
 
         if (!$isUniqid) {
-            $id = substr(md5(uniqid('', true)), 0, 25);
+            $id = substr(md5(uniqid('', true)), 0, APP_CONFIG['id']['length']);
             return $id;
         }
 

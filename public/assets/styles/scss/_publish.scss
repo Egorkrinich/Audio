@@ -1,9 +1,4 @@
 .publish {
-    &__header {
-        padding-bottom: var(--padding-first);
-        margin-bottom: calc(var(--margin-first) + 5px);
-        border-bottom: 1px solid var(--border-first);
-    }
     & > * { 
         padding-inline: var(--padding-first);
     }

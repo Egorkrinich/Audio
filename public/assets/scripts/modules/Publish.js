@@ -164,7 +164,6 @@ export class Publish {
         .then((res) => {
             console.log(res)
             switch(API) {
-                
                 case this.API.folder:
                     const {form, data, els} = this.folder;
 
@@ -177,11 +176,13 @@ export class Publish {
                     )
 
                     this.updateProgress(progress, percent)
-                    // emit('Toast', res);
                    
 
                     data.chunkIndex++
                     this.getFolderChunk();
+                break;
+                default: 
+                    emit('toast', res);
                 break;
             }
         })

@@ -27,7 +27,6 @@ instances['AudioEngine'] = new AudioEngine(instances['Playlist'])
 instances['Player-sticky'].setEngine(instances['AudioEngine'])
 
 
-
 new Menu()
 
 switch (cleanPath) {

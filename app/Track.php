@@ -8,10 +8,10 @@ class Track extends Database {
         $trackId = $this->getUniqidId('tracks');
 
         $trackRes = $this->getMimeExt($data['track'], 'audio');
-        if (!$trackRes['success']) return $trackRes;
+        if (!$trackRes['status']) return $trackRes;
 
         $thumbRes = $this->getMimeExt($data['thumb'], 'image');
-        if (!$thumbRes['success']) return $thumbRes;
+        if (!$thumbRes['status']) return $thumbRes;
 
 
         $uploadDir = __DIR__ . '/../uploads/';
@@ -48,7 +48,7 @@ class Track extends Database {
         $trackDir . $trackName);
         if (!$trackMoved) {
             $this->pdo->rollBack();
-            return ['success' => false, 'message' => 'Failed to save video'];
+            return ['status' => false, 'message' => 'Failed to save video'];
         }
 
         $thumbMoved = move_uploaded_file($data['thumb']['tmp_name'], 
@@ -62,30 +62,30 @@ class Track extends Database {
                 unlink($thumbDir . $thumbName);
             }
             $this->pdo->rollBack();
-            return ['success' => false, 'message' => 'Failed to save thumb'];
+            return ['status' => false, 'message' => 'Failed to save thumb'];
         }
 
 
         $this->pdo->commit();
+        return ['status' => true, 'message' => 'Track added, reloading...'];
 
-        return ['success' => true, 'message' => 'Track added, reloading...'];
         } catch(PDOException $e) {
             $this->pdo->rollBack();
-            return ['success' => false, 'message' => 'Unexpected error'];
+            return ['status' => false, 'message' => 'Unexpected error'];
         }
     }
     public function editTrack(string $id, array $data, array $details): array {
         $props = [];
 
         try {
-        $response = ['success' => false, 'updated' => [], 'warnings' => []];
+        $response = ['status' => false, 'updated' => [], 'warnings' => []];
 
         $params = [];
         foreach ($data as $key => $value) {
             switch ($key) {
                 case 'thumb':
                     $ext = $this->getMimeExt($value, 'image');
-                    if (!$ext['success']) {
+                    if (!$ext['status']) {
                         $response['warnings']['thumb'] = $ext['message'];
                         break;
                     }
@@ -111,7 +111,7 @@ class Track extends Database {
                         }
                         $result = $this->AtomicFileReplace($oldThumbPath, $newThumbPath);
                         if ($result) {
-                            $response['success']   = true;
+                            $response['status']   = true;
                             $response['updated'][] = 'thumb';
                         }
                         break;
@@ -153,7 +153,7 @@ class Track extends Database {
             $params['id'] = $id;
             $upd->execute($params);
             if ($upd->rowCount() > 0) {
-                $response['success'] = true;
+                $response['status'] = true;
             }
 
             if (isset($params['thumb'])) {
@@ -169,7 +169,7 @@ class Track extends Database {
                         $response['updated']  = [];
                         $response['warnings'] = [];
 
-                        $response['success'] = false;
+                        $response['status'] = false;
                         $response['message'] = 'Failed update thumb';
                         
                         return $response;
@@ -186,7 +186,7 @@ class Track extends Database {
                 $this->removeFile($props['thumb']['nFilePath'] . '.temp');
                 $this->removeFile($props['thumb']['oFilePath'] . '.bak');
             }
-            return ['success' => false, 'message' => 'Unexpected error'];
+            return ['status' => false, 'message' => 'Unexpected error'];
         } 
         catch (Exception $e) {
             $this->pdo->rollBack();
@@ -194,7 +194,7 @@ class Track extends Database {
                 $this->removeFile($props['thumb']['nFilePath'] . '.temp');
                 $this->removeFile($props['thumb']['oFilePath'] . '.bak');
             }
-            return ['success' => false, 'message' => 'Unexpected error'];
+            return ['status' => false, 'message' => 'Unexpected error'];
         }
     }
     public function deleteTrack(string $id): array {
@@ -207,7 +207,7 @@ class Track extends Database {
 
             if (empty($details)) {
                 return [
-                    'success' => false, 
+                    'status' => false, 
                     'message' => 'Track not found'
                 ];
             }
@@ -220,7 +220,7 @@ class Track extends Database {
             if ($delete->rowCount() !== 1) {
                 $this->pdo->rollBack();
                 return [
-                    'success' => false, 
+                    'status' => false, 
                     'message' => 'Failed to delete track'
                 ];
             }
@@ -235,7 +235,7 @@ class Track extends Database {
                 } else {
                     $this->pdo->rollBack();
                     return [
-                        'success' => false, 
+                        'status' => false, 
                         'message' => 'Failed to delete track files'
                     ];
                 }
@@ -250,12 +250,12 @@ class Track extends Database {
             
             $this->pdo->commit();
             return [
-                'success' => true, 
+                'status' => true, 
                 'message' => 'Track deleted successful'
             ];
         } catch (PDOException $e) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
-            return ['success' => false, 'message' => 'Unexpected error'];
+            return ['status' => false, 'message' => 'Unexpected error'];
         }
     }
     public function uploadFolder(array $rawFiles, array $details) {
@@ -281,7 +281,7 @@ class Track extends Database {
 
             $ext = $this->getMimeExt($file, 'audio');
 
-            if (!$ext['success']) {
+            if (!$ext['status']) {
                 $errors[$trackName] = $ext['message'];
                 continue;
             }
@@ -289,7 +289,7 @@ class Track extends Database {
 
             $trackRes = $this->uploadSingleTrack($file, $trackInfo, $ext['ext']);
 
-            if (!$trackRes['success']) {
+            if (!$trackRes['status']) {
                 $errors[$trackName] = $trackRes['message'];
                 continue;
             }
@@ -302,14 +302,14 @@ class Track extends Database {
         }
         if (count($uploaded) === 0) {
             return [
-                'success' => false,
+                'status' => false,
                 'message' => 'Failed to load folder',
                 'errors'  => $errors,
             ];
         }
 
         return [
-            'success'  => true,
+            'status'  => true,
             'uploaded' => $uploaded,
             'errors'   => $errors
         ];
@@ -326,7 +326,7 @@ class Track extends Database {
 
         return $tracks;
         } catch (PDOException $e) {
-            return ['success' => false, 'message' => 'Unexpected error'];
+            return ['status' => false, 'message' => 'Unexpected error'];
         }
     }
     public function getTrack(string $id, array $params = []): array|bool {
@@ -356,7 +356,7 @@ class Track extends Database {
 
         return $track;
         } catch (PDOException $e) {
-            return ['success' => false, 'message' => 'Unexpected Error'];
+            return ['status' => false, 'message' => 'Unexpected Error'];
         } 
     }
 
@@ -393,14 +393,14 @@ class Track extends Database {
         $uploadDir . $trackName);
         if (!$trackMoved) {
             $this->pdo->rollBack();
-            return ['success' => false, 'message' => 'Failed to save video'];
+            return ['status' => false, 'message' => 'Failed to save video'];
         }
         
         $this->pdo->commit();
-        return ['success' => true, 'trackId' => $trackId];
+        return ['status' => true, 'trackId' => $trackId];
         } catch(PDOException $e) {
             $this->pdo->rollBack();
-            return ['success' => false, 'message' => 'Unexpected error'];
+            return ['status' => false, 'message' => 'Unexpected error'];
         }
     }
     private function removeFile(string $path): bool {

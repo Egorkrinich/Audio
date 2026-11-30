@@ -62,7 +62,7 @@ $playlists = $pageData['playlists']
 </form>
 
 <div class="publish">
-    <div class="publish__header">
+    <div class="publish__header page-header">
         <h1 class="publish__title">
             Publishment
         </h1>

@@ -11,7 +11,7 @@ if (str_starts_with($path, 'API')) {
     if ($_SERVER['HTTP_SEC_FETCH_DEST'] === 'document') {
         header('Location: ' . BASE_URL);
     }
-    header('Content-Type: application/json');
+    header('Content-Type: application/json; charset=utf-8');
     
     $parts = explode('/', str_replace('API/', '', $path));
     $group = $parts[0] ?? '';
@@ -25,30 +25,24 @@ if (str_starts_with($path, 'API')) {
                 switch ($action) {
                 case 'uploadTrack':
                     if (empty($_POST) || empty($_FILES)) {
-                        echo json_encode([
-                            'success' => false,
-                            'message' => "The fields can't be empty"
+                        dispatch([
+                            'status' => false,
+                            'message' => "Fields can't be empty"
                         ]);
-                        exit;
                     }
                     
                     $trackError = checkUploadError($_FILES['track'] ?? null);
-                    if (!$trackError['success']) {
-                        echo json_encode($trackError);
-                        exit;
-                    }
+                    if (!$trackError['status']) dispatch($trackError);
+                    
                     $thumbError = checkUploadError($_FILES['thumb'] ?? null);
-                    if (!$thumbError['success']) {
-                        echo json_encode($thumbError);
-                        exit;
-                    }
+                    if (!$thumbError['status']) dispatch($thumbError);
 
 
                     $validateRes = $Validation->validateTrack($_POST);
-                    if (!$validateRes['success'] || !empty($validateRes['errors'])) {
-                        echo json_encode($validateRes);
-                        exit;
+                    if (!$validateRes['status'] || !empty($validateRes['errors'])) {
+                        dispatch($validateRes);
                     }
+
                     $data = $validateRes['fields'];
 
                     $data['track'] = $_FILES['track'] ?? [];
@@ -57,55 +51,46 @@ if (str_starts_with($path, 'API')) {
 
                     $res = $dbTrack->uploadTrack($data);
 
-                    echo json_encode($res);
+                    dispatch($res);
                 exit;
                 case 'uploadFolder':
                     if (empty($_POST) || empty($_FILES)) {
-                        echo json_encode([
-                            'success' => false,
-                            'message' => 'Error 1'
+                        dispatch([
+                            'status' => false,
+                            'message' => 'No files or request data received'
                         ]);
-                        exit;
                     };
                     if (!isset($_POST['durations']) || empty($_POST['durations'])) {
-                        echo json_encode([
-                            'success' => false,
-                            'message' => 'Error 2'
+                        dispatch([
+                            'status' => false,
+                            'message' => 'Track durations are missing'
                         ]);
-                        exit;
                     }
 
-                    
-                    $playlistId = trim($_POST['playlist'] ?? '') ?: false;
-                    if (!$playlistId) {
-                        echo json_encode([
-                            'success' => false,
-                            'message' => 'Error 3' 
+                    $playlistId  = trim($_POST['playlist'] ?? '') ?: null;
+                    $hasPlaylist = $playlistId !== 'none';
+
+                    if (!$playlistId || ($hasPlaylist && mb_strlen($playlistId) !== APP_CONFIG['id']['length'])) {
+                        dispatch([
+                            'status' => false,
+                            'message' => 'Undefined playlist ID' 
                         ]);
-                        exit;
                     }
 
 
-                    $dbPlaylist = null;
-                    $hasPlaylist = $playlistId && $playlistId !== 'none';
-                    
+                    $dbPlaylist  = null;
                     $playlistInfo = null;
+
                     if ($hasPlaylist) {
                         $dbPlaylist = new Playlist();
                         $playlistInfo = $dbPlaylist->findPlaylist($playlistId);
                         
-                        if (!$playlistInfo['success']) {
-                            echo json_encode($playlistInfo);
-                            exit;
-                        }
+                        if (!$playlistInfo['status']) dispatch($playlistInfo);
                     }
 
                     $details = ['durations' => $_POST['durations']];
                     $res = $dbTrack->uploadFolder($_FILES['folder'], $details);
-                    if (!$res['success']) {
-                        echo json_encode($res);
-                        exit;
-                    }
+                    if (!$res['status']) dispatch($res);
 
                     if ($hasPlaylist) {
                         if (!$dbPlaylist) $dbPlaylist = new Playlist();
@@ -115,44 +100,39 @@ if (str_starts_with($path, 'API')) {
                             'uploaded' => $uploadedIds,
                             'lastPos'  => $playlistInfo['lastPos']
                         ]);
-                        echo json_encode([$res, $playlistRes]);
-                        exit;
+                        dispatch([$res, $playlistRes]);
                     }
 
-                    echo json_encode($res);
+                    dispatch($res);
                 exit;
                 case 'editTrack':
                     if (empty($_POST) && empty($_FILES)) {
-                        echo json_encode([
-                            'success' => false, 
+                        dispatch([
+                            'status' => false, 
                             'message' => 'No changes'
                         ]);
-                        exit;
                     }
                     $id = trim($_POST['id'] ?? '');
                     
                     if (empty($id)) {
-                        echo json_encode([
-                            'success' => false,
-                            'message' => 'Undefined video'
+                        dispatch([
+                            'status' => false,
+                            'message' => 'Undefined track'
                         ]);
-                        exit;
                     }
 
                     $details = $dbTrack->getTrack($id, ['id', 'title', 'artist', 'thumb']);
                     if (!$details) {
-                        echo json_encode([
-                            'success' => false,
+                        dispatch([
+                            'status' => false,
                             'message' => 'Undefined track'
                         ]);
-                        exit;
                     }
                     $id = $details['id'];
 
                     $validateRes = $Validation->validateTrack($_POST, $details);
-                    if (!$validateRes['success'] || !empty($validateRes['errors'])) {
-                        echo json_encode([$validateRes, $_POST]);
-                        exit;
+                    if (!$validateRes['status'] || !empty($validateRes['errors'])) {
+                        dispatch([$validateRes, $_POST]);
                     }
                     $data = $validateRes['fields'];
 
@@ -166,13 +146,13 @@ if (str_starts_with($path, 'API')) {
                     $res['warnings'] ?? [], 
                     $validateRes['warnings'] ?? []);
 
-                    echo json_encode($res);
+                    dispatch($res);
                 exit;
                 case 'deleteTrack':
                     $id = (string) trim($_POST['id'] ?? '');
                     if (empty($id)) {
-                        echo json_encode([
-                            'success' => false,
+                        dispatch([
+                            'status' => false,
                             'message' => 'Undefined track'
                         ]);
                         exit;
@@ -180,27 +160,26 @@ if (str_starts_with($path, 'API')) {
 
                     $res = $dbTrack->deleteTrack($id);
 
-                    echo json_encode($res);
+                    dispatch($res);
                 exit;
 
 
                 case 'getTracks':
                     $videos = $dbTrack->getTracks();
                     
-                    echo json_encode($videos);
+                    dispatch($videos);
                 exit;
                 case 'getTrack':
                     $id = trim($_GET['id'] ?? '');
                     if (!isset($id) || empty($id)) {
-                        echo json_encode([
-                            'success' => false,
+                        dispatch([
+                            'status' => false,
                             'message' => 'Cant get track id'
                         ]);
-                        exit;
                     }
 
                     $track = $dbTrack->getTrack($id);
-                    echo json_encode($track);
+                    dispatch($track);
                 exit;
             }
         exit;
@@ -211,36 +190,33 @@ if (str_starts_with($path, 'API')) {
             switch ($action) {
                 case 'createPlaylist':
                     if (empty($_POST)) {
-                        echo json_encode([
-                            'success' => false,
+                        dispatch([
+                            'status' => false,
                             'message' => "The fields can't be empty"
                         ]);
-                        exit;
                     }
 
 
                     $validateRes = $Validation->validatePlaylist($_POST);
-                    if (!$validateRes['success'] || !empty($validateRes['errors'])) {
-                        echo json_encode($validateRes);
-                        exit;
+                    if (!$validateRes['status'] || !empty($validateRes['errors'])) {
+                        dispatch($validateRes);
                     }
                     $data = $validateRes['fields'];
 
                     $res = $dbPlaylist->createPlaylist($data);
 
 
-                    echo json_encode($res);
+                    dispatch($res);
                 exit;
                 case 'addToPlaylist':
                     $raw = json_decode(file_get_contents('php://input'), true);
                     $track_id    = trim((string) ($raw['track_id'] ?? ''));
                     $playlist_id = trim((string) ($raw['playlist_id'] ?? ''));
                     if (empty($playlist_id) || empty($track_id)) {
-                        echo json_encode([
-                            'success' => false,
+                        dispatch([
+                            'status' => false,
                             'message' => 'Id empty'
                         ]);
-                        exit;
                     }
 
                     $res = $dbPlaylist->addToPlaylist([
@@ -248,34 +224,33 @@ if (str_starts_with($path, 'API')) {
                         'track_id' => $track_id
                     ]);
 
-                    echo json_encode($res);
+                    dispatch($res);
                 exit;
                 case 'getPlaylistsModal':
                     $playlists = $dbPlaylist->getPlaylistsModal();
                     
                     
                     
-                    echo json_encode($playlists);
+                    dispatch($playlists);
                 exit;
                 case 'getPlaylist':
                     $playlist = $dbPlaylist->getPlaylist($_GET['id']);
                     
 
-                    echo json_encode($playlist);
+                    dispatch($playlist);
                 exit;
                 case 'getUserPlaylists':
                     $playlists = $dbPlaylist->getUserPlaylists();
                     
-                    echo json_encode($playlists);
+                    dispatch($playlists);
                 exit;
                 case 'editPlaylist':
                     $id = trim($_POST['playlistId'] ?? '') ?: '';
                     if (!isset($id) || empty($id)) {
-                        echo json_encode([
-                            'success' => false, 
+                        dispatch([
+                            'status' => false, 
                             'message' => 'Undefined playlist id'
                         ]);
-                        exit;
                     }
                     $deleted = isset($_POST['deleted']) ?
                     json_decode($_POST['deleted'], true) : [];
@@ -287,15 +262,15 @@ if (str_starts_with($path, 'API')) {
                     unset($fields['moved'], $fields['deleted'], $fields['playlistId']);
 
                     $validateRes = $Validation->validatePlaylist($_POST);
-                    if (!$validateRes['success'] || !empty($validateRes['errors'])) {
-                        echo json_encode($validateRes);
+                    if (!$validateRes['status'] || !empty($validateRes['errors'])) {
+                        dispatch($validateRes);
                         exit;
                     }
                     $fields = $validateRes['fields'];
 
                     if (empty($fields) && empty($moved) && empty($deleted)) {
-                        echo json_encode([
-                            'success' => false,
+                        dispatch([
+                            'status' => false,
                             'message' => 'Error 1'
                         ]);
                         exit;
@@ -306,7 +281,19 @@ if (str_starts_with($path, 'API')) {
                         'deleted' => $deleted
                     ]);
 
-                    echo json_encode($res);
+                    dispatch($res);
+                exit;
+                case 'deletePlaylist':
+                    $id = trim($_GET['playlistId'] ?? '');
+                    if (!isset($id) || empty($id)) {
+                        dispatch([
+                            'success' => false,
+                            'message' => 'Undefined playlist id'
+                        ]);
+                    }
+                    $res = $dbPlaylist->deletePlaylist($id);
+
+                    dispatch($res);
                 exit;
             }
         exit;
@@ -353,6 +340,9 @@ switch ($path) {
         $id = $_GET['track'];
 
         $pageData['track'] = $dbTrack->getTrack($id);
+        if (!isset($pageData['track']) || empty($pageData['track'])) {
+            header('Location: ' . BASE_URL);
+        }
         
         
         $pageName = 'listen-page';

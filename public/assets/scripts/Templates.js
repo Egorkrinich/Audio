@@ -51,37 +51,6 @@ export const Templates = {
         </ul>
         `
     },
-    toast(message, issues = []) {
-        return `
-        <p class="toast__message">${message}</p>
-        ${issues.length > 0 ? Templates.toastList(issues) : '' }
-        `
-    },
-    toastList(issues) {
-        return `
-        <button class="toast__more" data-toast-btn="more">show more</button>
-        <div class="toast__issues f-column" data-toast="issues">
-        ${
-            issues.map(({title, items}) => {
-                return `
-                <div class="issue">
-                    <h4 class="issue__title">
-                        ${title}:
-                    </h4>
-                    <ul class="issue__list">
-                    ${
-                        Object.entries(items).map(([key, value]) => {
-                            return `<li> ${key}: ${value} </li>`
-                        }).join('')
-                    }
-                    </ul>
-                </div>
-                `
-            }).join('')
-        }
-        </div>
-        `
-    },
     playlistDetails(details) {
         return `
         <h1 class="pl-view__title">
@@ -110,26 +79,38 @@ export const Templates = {
     },
     playlistCard(data) {
         return `
-        <a class="track-card" href="listen?track=${data.id}">
-            <div class="track-card__thumb f-row-center">
-                <img src="${data.thumb}" alt="Thumb of ${htmlspecialchars(data.title)} playlist">
+        <article class="pl-card" data-pl="${data.playlistId}">
+            <div class="pl-card__thumbs f-row-center">
+            ${ data.thumbs.length > 0 && Array.isArray(data.thumbs) ?
+                data.thumbs.map((thumb) => {
+                    return `
+                    <div class="pl-card__thumb">
+                        <img src="${thumb}" alt="Thumb of ${htmlspecialchars(data.title)} playlist">
+                    </div> 
+                    `
+                }).join('') : `
+                <div class="pl-card__thumb">
+                    <img src="assets/images/default-thumb.jpg" alt="Thumb of ${htmlspecialchars(data.title)} playlist">
+                </div> 
+                `
+            }
             </div>
-            <div class="track-card__details f-row">
-                <div class="track-card__left">
-                    <h3 class="track-card__title">
+            <div class="pl-card__details f-row">
+                <div class="pl-card__left">
+                    <h3 class="pl-card__title">
                         ${htmlspecialchars(data.title)}
                     </h3>
-                    <p class="track-card__artist">
-                        ${htmlspecialchars(data.artist)}
+                    <p class="pl-card__amount">
+                        ${data.amount} tracks
                     </p>
                 </div>
-                <div class="track-card__right" >
-                    <button class="context-btn" data-context-btn data-context-id="${data['playlist_id']}" data-no-spa>
+                <div class="pl-card__right">
+                    <button class="context-btn" data-context-btn data-context-id="${data.playlistId}" data-no-spa>
                         ${icons.dots}
                     </button>
                 </div>
             </div>
-        </a>
+        </article>
         `
     },
     playlistEditTrack(track) {
@@ -169,7 +150,42 @@ export const Templates = {
             </div>
         </div>
         `
-    }
+    },
+
+
+    toast(message, issues = []) {
+        return `
+        <p class="toast__message">${message}</p>
+        ${issues.length > 0 ? Templates.toastList(issues) : '' }
+        `
+    },
+    toastList(issues) {
+        return `
+        <button class="toast__more" data-toast-btn="more">show more</button>
+        <div class="toast__issues f-column" data-toast="issues">
+        ${
+            issues.map(({title, items}) => {
+                return `
+                <div class="issue">
+                    <h4 class="issue__title">
+                        ${title}:
+                    </h4>
+                    <ul class="issue__list">
+                    ${  Array.isArray(items) ?
+                        items.map((value) => { return `<li>${value}</li>`; }).join('')
+                        :
+                        Object.entries(items).map(([key, value]) => {
+                            return `<li>${key}: ${value}</li>`
+                        }).join('')
+                    }
+                    </ul>
+                </div>
+                `
+            }).join('')
+        }
+        </div>
+        `
+    },
 
 }
 

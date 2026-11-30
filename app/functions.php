@@ -4,10 +4,10 @@ spl_autoload_register(function ($class_name) {
     if (file_exists($file)) require_once $file;
 });
 function checkUploadError(?array $file): array {
-    $response = ['success' => true];
+    $response = ['status' => true];
 
     if (!isset($file) || empty($file) || !isset($file['error'])) {
-        $response['success'] = false;
+        $response['status'] = false;
         $response['message'] = 'The file was not uploaded';
         return $response;
     }
@@ -16,7 +16,7 @@ function checkUploadError(?array $file): array {
     }
 
     if ($file['error'] > 0) {
-        $response['success'] = false;
+        $response['status'] = false;
         switch ($file['error']) {
             case UPLOAD_ERR_INI_SIZE:
             case UPLOAD_ERR_FORM_SIZE:
@@ -38,4 +38,9 @@ function checkUploadError(?array $file): array {
         }
     }
     return $response;
+}
+function dispatch(array $response, int $code = 200): void {
+    http_response_code($code);
+    echo json_encode($response, JSON_UNESCAPED_UNICODE);
+    exit;
 }

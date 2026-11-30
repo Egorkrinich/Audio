@@ -14,7 +14,7 @@ class Validation {
 
         if (empty($fields)) {
             return [
-                'success' => false,
+                'status' => false,
                 'message' => 'The fields cant be empty'
             ];
         }
@@ -76,14 +76,14 @@ class Validation {
 
         if (!empty($errors)) {
             return [
-                'success'  => false,
+                'status'  => false,
                 'errors'   => $errors,
                 'warnings' => $warnings
             ];
         }
 
         return [
-            'success'  => true,
+            'status'  => true,
             'fields'   => $cleanFields,
             'warnings' => $warnings
         ];
@@ -97,7 +97,7 @@ class Validation {
 
         if (empty($fields)) {
             return [
-                'success' => false,
+                'status' => false,
                 'message' => "The fields can't be empty"
             ];
         }
@@ -153,14 +153,14 @@ class Validation {
 
         if (!empty($errors)) {
             return [
-                'success'  => false,
+                'status'  => false,
                 'errors'   => $errors,
                 'warnings' => $warnings
             ];
         }
 
         return [
-            'success'  => true,
+            'status'  => true,
             'fields'   => $cleanFields,
             'warnings' => $warnings
         ];

@@ -9,11 +9,11 @@
     <div class="create__body">
         <div class="create__field">
             <label for="title">Title</label>
-            <input name="title" type="text" minlength="3" maxlength="50">
+            <input name="title" type="text" minlength="3" maxlength="50" class="input--primary">
         </div>
         <div class="create__field">
             <label for="type">Playlist type</label>
-            <select name="type">
+            <select name="type" class="input--primary">
                 <option value="private" selected>
                     private
                 </option>
@@ -77,7 +77,7 @@
 </form>
 
 <div class="playlist">
-    <div class="playlist__header f-row-between">
+    <div class="playlist__header page-header f-row-between">
         <h1 class="playlist__title">
             Playlist
         </h1>
